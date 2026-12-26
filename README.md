@@ -57,6 +57,8 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 
 Hiding controls by role is only for convenience: the backend checks the role on every request.
 
+Each signed-in page is its own chunk, loaded when it is first opened (`page()` in `src/App.tsx`). Add a new page the same way. If a page file fails to load, for example in a tab left open across a deploy, `PageErrorBoundary` shows a Reload message and the menu keeps working.
+
 ## Layout
 
 - Sidebar: from 900 px wide it stays on the page and folds to a strip of icons (button at the left of the header). The

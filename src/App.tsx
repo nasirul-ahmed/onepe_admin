@@ -1,34 +1,55 @@
 import { Alert, Box, Button, CircularProgress } from "@mui/material";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import { Layout } from "./components/Layout";
+import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { usePrintInLight } from "./lib/usePrintInLight";
-import { AlertsPage } from "./pages/AlertsPage";
-import { AppServicesPage } from "./pages/AppServicesPage";
-import { BankCheckPage } from "./pages/BankCheckPage";
-import { ApprovalsPage } from "./pages/ApprovalsPage";
-import { AuditLogPage } from "./pages/AuditLogPage";
-import { BannersPage } from "./pages/BannersPage";
-import { CustomerDetailPage, CustomersPage } from "./pages/CustomersPage";
-import { DailyReportPage } from "./pages/DailyReportPage";
-import { FlaggedTopupsPage } from "./pages/FlaggedTopupsPage";
 import { LoginPage } from "./pages/LoginPage";
-import { PaymentsPage } from "./pages/PaymentsPage";
-import { PendingRechargesPage } from "./pages/PendingRechargesPage";
-import { SearchItemsPage } from "./pages/SearchItemsPage";
-import { FindPage, TransactionDetailPage } from "./pages/TransactionDetailPage";
-import { LedgerPage, TransactionsPage } from "./pages/TransactionsPage";
-import { UsersPage } from "./pages/UsersPage";
 
-// The chart library is the largest dependency; only the dashboard needs it, so it loads with that page.
-const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+/**
+ * Every signed-in page loads on demand (BO1.10), so signing in downloads only the shell. Each page module
+ * exports named components; `page` picks one out for React.lazy. The dashboard's chart library is the
+ * largest of these.
+ */
+function page<M>(load: () => Promise<M>, name: keyof M) {
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })));
+}
+
+const AlertsPage = page(() => import("./pages/AlertsPage"), "AlertsPage");
+const AppServicesPage = page(() => import("./pages/AppServicesPage"), "AppServicesPage");
+const ApprovalsPage = page(() => import("./pages/ApprovalsPage"), "ApprovalsPage");
+const AuditLogPage = page(() => import("./pages/AuditLogPage"), "AuditLogPage");
+const BankCheckPage = page(() => import("./pages/BankCheckPage"), "BankCheckPage");
+const BannersPage = page(() => import("./pages/BannersPage"), "BannersPage");
+const CustomersPage = page(() => import("./pages/CustomersPage"), "CustomersPage");
+const CustomerDetailPage = page(() => import("./pages/CustomersPage"), "CustomerDetailPage");
+const DailyReportPage = page(() => import("./pages/DailyReportPage"), "DailyReportPage");
+const DashboardPage = page(() => import("./pages/DashboardPage"), "DashboardPage");
+const FlaggedTopupsPage = page(() => import("./pages/FlaggedTopupsPage"), "FlaggedTopupsPage");
+const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
+const PendingRechargesPage = page(() => import("./pages/PendingRechargesPage"), "PendingRechargesPage");
+const SearchItemsPage = page(() => import("./pages/SearchItemsPage"), "SearchItemsPage");
+const FindPage = page(() => import("./pages/TransactionDetailPage"), "FindPage");
+const TransactionDetailPage = page(() => import("./pages/TransactionDetailPage"), "TransactionDetailPage");
+const LedgerPage = page(() => import("./pages/TransactionsPage"), "LedgerPage");
+const TransactionsPage = page(() => import("./pages/TransactionsPage"), "TransactionsPage");
+const UsersPage = page(() => import("./pages/UsersPage"), "UsersPage");
 
 const pageLoading = (
   <Box sx={{ display: "grid", placeItems: "center", py: 6 }} role="status" aria-label="Loading">
     <CircularProgress />
   </Box>
 );
+
+/** Keeps the sidebar and header on screen while a page downloads, and if it fails to. */
+function loaded(page: ReactNode) {
+  return (
+    <PageErrorBoundary>
+      <Suspense fallback={pageLoading}>{page}</Suspense>
+    </PageErrorBoundary>
+  );
+}
 
 export function App() {
   const { status, hasRole, retryRestore } = useAuth();
@@ -73,34 +94,27 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route
-          path="dashboard"
-          element={
-            <Suspense fallback={pageLoading}>
-              <DashboardPage />
-            </Suspense>
-          }
-        />
-        <Route path="reports/daily" element={<DailyReportPage />} />
-        <Route path="approvals" element={<ApprovalsPage />} />
-        <Route path="recharges/pending" element={<PendingRechargesPage />} />
-        <Route path="topups/flagged" element={<FlaggedTopupsPage />} />
-        {isSuper && <Route path="alerts" element={<AlertsPage />} />}
-        {isAdmin && <Route path="bank-check" element={<BankCheckPage />} />}
-        <Route path="customers" element={<CustomersPage />} />
-        <Route path="customers/:id" element={<CustomerDetailPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="transactions/:kind/:id" element={<TransactionDetailPage />} />
-        <Route path="ledger" element={<LedgerPage />} />
-        <Route path="find" element={<FindPage />} />
-        <Route path="banners" element={<BannersPage />} />
-        <Route path="services" element={<AppServicesPage />} />
-        <Route path="search" element={<SearchItemsPage />} />
-        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="dashboard" element={loaded(<DashboardPage />)} />
+        <Route path="reports/daily" element={loaded(<DailyReportPage />)} />
+        <Route path="approvals" element={loaded(<ApprovalsPage />)} />
+        <Route path="recharges/pending" element={loaded(<PendingRechargesPage />)} />
+        <Route path="topups/flagged" element={loaded(<FlaggedTopupsPage />)} />
+        {isSuper && <Route path="alerts" element={loaded(<AlertsPage />)} />}
+        {isAdmin && <Route path="bank-check" element={loaded(<BankCheckPage />)} />}
+        <Route path="customers" element={loaded(<CustomersPage />)} />
+        <Route path="customers/:id" element={loaded(<CustomerDetailPage />)} />
+        <Route path="transactions" element={loaded(<TransactionsPage />)} />
+        <Route path="transactions/:kind/:id" element={loaded(<TransactionDetailPage />)} />
+        <Route path="ledger" element={loaded(<LedgerPage />)} />
+        <Route path="find" element={loaded(<FindPage />)} />
+        <Route path="banners" element={loaded(<BannersPage />)} />
+        <Route path="services" element={loaded(<AppServicesPage />)} />
+        <Route path="search" element={loaded(<SearchItemsPage />)} />
+        <Route path="payments" element={loaded(<PaymentsPage />)} />
         {/* Old "Provider health" address; the payments page now shows provider success rates. */}
         <Route path="providers" element={<Navigate to="/payments" replace />} />
-        {isSuper && <Route path="users" element={<UsersPage />} />}
-        {isSuper && <Route path="audit" element={<AuditLogPage />} />}
+        {isSuper && <Route path="users" element={loaded(<UsersPage />)} />}
+        {isSuper && <Route path="audit" element={loaded(<AuditLogPage />)} />}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

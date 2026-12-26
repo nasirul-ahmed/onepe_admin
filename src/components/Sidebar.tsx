@@ -43,6 +43,9 @@ const screenReaderOnly = {
   whiteSpace: "nowrap",
 } as const;
 
+/** The menu still scrolls (wheel, touch, keyboard) on short screens; only the bar is hidden. */
+const hiddenScrollbar = { scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } } as const;
+
 const countText = (count: number) => (count > 99 ? "99+" : String(count));
 
 function SidebarLink({ item, collapsed, onOpen }: { item: NavItem; collapsed: boolean; onOpen: () => void }) {
@@ -99,7 +102,12 @@ function SidebarLink({ item, collapsed, onOpen }: { item: NavItem; collapsed: bo
 function SidebarContent(props: { groups: NavGroup[]; collapsed: boolean; onOpen: () => void }) {
   const { groups, collapsed, onOpen } = props;
   return (
-    <Box component="nav" id="main-menu" aria-label="Main" sx={{ overflowX: "hidden", pb: 2 }}>
+    <Box
+      component="nav"
+      id="main-menu"
+      aria-label="Main"
+      sx={{ overflowX: "hidden", overflowY: "auto", pb: 2, ...hiddenScrollbar }}
+    >
       <Toolbar sx={{ gap: 1.5, px: { xs: 2, sm: 2 } }}>
         <BrandMark />
         {!collapsed && (

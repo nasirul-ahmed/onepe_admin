@@ -13,6 +13,25 @@ import { formatDateTime, formatPaise } from "../lib/format";
 const compactRupees = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
 /** Axis labels: "₹1.2K". Tooltips and tables use the exact `formatPaise`. */
 const axisRupees = (paise: number) => `₹${compactRupees.format(paise / 100)}`;
+
+/**
+ * A y-axis fitted to a balance that moves little compared with its size: some room above and below, and enough decimals
+ * that neighbouring labels differ ("₹1.02Cr", "₹1.04Cr" rather than "₹1Cr" twice).
+ */
+function balanceAxis(values: number[]) {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const room = (high - low) * 0.15 || Math.abs(high) * 0.1 || 100_00;
+  const min = low >= 0 ? Math.max(0, low - room) : low - room;
+  const max = high + room;
+  const rupees = max / 100;
+  const unit = [1e7, 1e5, 1e3].find((u) => rupees >= u) ?? 1; // Cr, L, K
+  const step = (max - min) / 100 / 5;
+  const decimals = Math.min(4, Math.max(0, Math.ceil(-Math.log10(step / unit))));
+  const label = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: decimals });
+  return { min, max, valueFormatter: (paise: number) => `₹${label.format(paise / 100)}` };
+}
+
 const pct = (value: number | null) => (value === null ? "—" : `${value}%`);
 
 /** Back office BO2: today's money at a glance, trends over 30 days, and what needs attention now. */
@@ -268,6 +287,7 @@ function MoneyTrend({ d }: { d: Dashboard }) {
       emptyText="No successful top-ups or recharges in the last 30 days."
       chart={
         <LineChart
+          margin={{ right: 28 }} // room for the last date
           disableKeyboardNavigation
           height={260}
           xAxis={[{ scaleType: "point", data: d.series.map((p) => p.date), valueFormatter: shortDay }]}
@@ -350,29 +370,35 @@ function SuccessRates({ d }: { d: Dashboard }) {
 function OwedTrend({ d }: { d: Dashboard }) {
   const colors = useChartColors();
   const captured = d.series.filter((p) => p.owedPaise !== null).length;
+  // Skip the empty days before the first capture (keeping at least a week), or a few days end up squeezed in a corner.
+  const first = d.series.findIndex((p) => p.owedPaise !== null);
+  const shown = first < 0 ? d.series : d.series.slice(Math.max(0, Math.min(first, d.series.length - 7)));
+  const isCaptured = (i: number) => (shown[i]?.owedPaise ?? null) !== null;
   return (
     <ChartCard
       title="Owed to users, last 30 days"
       summary={`Now ${formatPaise(d.owed.balancePaise)}. Past days come from each day's frozen report (${captured - 1} of 29 captured); gaps are days not captured.`}
       chart={
         <LineChart
+          margin={{ right: 28 }} // room for the last date
           disableKeyboardNavigation
           height={260}
-          xAxis={[{ scaleType: "point", data: d.series.map((p) => p.date), valueFormatter: shortDay }]}
-          yAxis={[{ valueFormatter: axisRupees, width: 56 }]}
+          xAxis={[{ scaleType: "point", data: shown.map((p) => p.date), valueFormatter: shortDay }]}
+          yAxis={[{ ...balanceAxis(shown.flatMap((p) => p.owedPaise ?? [])), width: 72 }]}
           series={[
             {
               label: "Owed to users",
-              data: d.series.map((p) => p.owedPaise),
+              data: shown.map((p) => p.owedPaise),
               color: colors.owed,
-              // A lone captured day would vanish without its mark.
-              showMark: captured <= 2,
+              // A day with gaps on both sides has no line, so without a mark it would be invisible.
+              showMark: ({ index }) => captured <= 10 || (!isCaptured(index - 1) && !isCaptured(index + 1)),
               curve: "linear",
               valueFormatter: (v) => (v === null ? "Not captured" : formatPaise(v)),
             },
           ]}
           hideLegend
           grid={{ horizontal: true }}
+          sx={{ "& .MuiLineChart-line": { strokeWidth: 3 }, "& .MuiLineChart-mark": { fill: colors.owed } }}
         />
       }
       table={{

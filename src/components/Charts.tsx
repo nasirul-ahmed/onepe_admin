@@ -10,8 +10,8 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   Typography,
-  useMediaQuery,
 } from "@mui/material";
+import { useColorScheme } from "@mui/material/styles";
 import { useId, useState, type ReactNode } from "react";
 
 /**
@@ -20,11 +20,19 @@ import { useId, useState, type ReactNode } from "react";
  * stepped separately for light and dark surfaces.
  */
 export function useChartColors() {
-  const dark = useMediaQuery("(prefers-color-scheme: dark)");
-  return dark
+  const { colorScheme } = useColorScheme();
+  return colorScheme === "dark"
     ? { topups: "#338ced", recharges: "#e76624", owed: "#338ced" }
-    : { topups: "#257de0", recharges: "#f47230", owed: "#257de0" };
+    : { topups: "#257de0", recharges: "#e0621f", owed: "#257de0" };
 }
+
+/** Quiet axes, so the data stands out. */
+const quietAxes = {
+  "& .MuiChartsAxis-root .MuiChartsAxis-line, & .MuiChartsAxis-root .MuiChartsAxis-tick": {
+    stroke: "var(--mui-palette-divider)",
+  },
+  "& .MuiChartsAxis-root .MuiChartsAxis-tickLabel": { fill: "var(--mui-palette-text-secondary)" },
+};
 
 /** "2026-12-25" → "25 Dec" for axes. Parsed as UTC so the browser's own time zone can't shift the day. */
 export function shortDay(day: string): string {
@@ -77,7 +85,9 @@ export function ChartCard(props: {
       ) : view === "chart" ? (
         // The chart repeats the summary and the table; hide it from screen readers to avoid reading it twice. Charts here
         // must also set `disableKeyboardNavigation`, or the keyboard would stop on something that is hidden.
-        <Box aria-hidden="true">{props.chart}</Box>
+        <Box aria-hidden="true" sx={quietAxes}>
+          {props.chart}
+        </Box>
       ) : (
         <TableContainer sx={{ maxHeight: 320 }}>
           <Table size="small" stickyHeader>

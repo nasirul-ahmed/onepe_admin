@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import { Layout } from "./components/Layout";
+import { usePrintInLight } from "./lib/usePrintInLight";
 import { AlertsPage } from "./pages/AlertsPage";
 import { AppServicesPage } from "./pages/AppServicesPage";
 import { BankCheckPage } from "./pages/BankCheckPage";
@@ -31,6 +32,7 @@ const pageLoading = (
 
 export function App() {
   const { status, hasRole, retryRestore } = useAuth();
+  usePrintInLight();
 
   if (status === "restoring") {
     return (

@@ -28,6 +28,11 @@ export const SearchIcon = outline("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-
 export const FilterIcon = outline("M4 6h16M7 12h10M10 18h4");
 export const BackIcon = outline("M19 12H5M11 6l-6 6 6 6");
 
+export const LightIcon = outline(
+  "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+);
+export const DarkIcon = outline("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z");
+
 export const DashboardIcon = outline("M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z");
 export const ReportIcon = outline("M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6");
 export const AlertsIcon = outline("M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4");

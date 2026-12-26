@@ -43,6 +43,7 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 | Approvals | all; deciding: super admin, admin | Money-action requests: waiting, mine, all; approve (runs it), reject with a note, withdraw your own. Menu count of requests waiting for you |
 | Flagged top-ups | all; review: super admin, admin | Top-ups flagged by the webhook rules; mark reviewed with a note |
 | Alerts | super admin | Owner alerts for manual money actions, account actions and reviews; menu badge and header button; mark seen |
+| Bank check | super admin, admin; correcting: super admin | A day's closing balance against what users were owed, with the gateway money not paid in yet; shortfalls need an explanation and alert the owner; 30-day history |
 | Customers | all; account actions: super admin, admin | Find by phone; wallet, ledger, transactions, devices, staff actions; suspend, unsuspend, sign out everywhere (with a reason) |
 | Transactions | all; CSV export: super admin, admin | Top-ups and recharges with filters (kept in the address bar) and a detail page per record |
 | Ledger | all; CSV export: super admin, admin | Every wallet balance change, with filters |
@@ -65,6 +66,9 @@ Hiding controls by role is only for convenience: the backend checks the role on 
 - Build pages from the shared parts: `components/Cards.tsx` (`SectionCard`, `Facts`, `RowCard`, `ActionRow`),
   `components/FilterPanel.tsx` (folds behind a button on phones), `components/PageState.tsx` (page header, loading, error
   and empty states) and `components/icons.tsx` (inline SVGs, no icon package).
+- Theme: light, dark or the device's setting, saved in this browser. The header button switches light and dark; the
+  account menu has all three (on phones, only there). Printing always uses light. In code read the active theme with
+  `useColorScheme()`, never `prefers-color-scheme`.
 - Colours, text sizes and touch sizes are set in `theme.ts`. Show times with `formatDateTime` (India time).
 - Long form dialogs use the whole screen on phones: `fullScreen={useCompactScreen()}`.
 

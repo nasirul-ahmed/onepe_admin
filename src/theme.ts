@@ -3,15 +3,18 @@ import { createTheme } from "@mui/material/styles";
 /** Fingers need bigger targets than a mouse pointer. */
 const TOUCH = "@media (pointer: coarse)";
 
+/** Set on <html> with the active theme, "light" or "dark". */
+export const COLOR_SCHEME_ATTRIBUTE = "data-color-scheme";
+
 /**
- * Follows the system light/dark setting. Primary colours match the consumer app
+ * Light and dark; follows the device until someone picks one (components/ThemeControls.tsx). Primary colours match the consumer app
  * (onepe_fe_v2/src/theme/palette.ts) so the two products read as one brand.
  *
  * The light status colours are darker than MUI's defaults because they are also used for text (outlined chips, notes),
  * where the default orange is too faint on white.
  */
 export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: "media" },
+  cssVariables: { colorSchemeSelector: COLOR_SCHEME_ATTRIBUTE },
   colorSchemes: {
     light: {
       palette: {
@@ -29,6 +32,8 @@ export const theme = createTheme({
         // Light red with dark text: white on MUI's dark-mode red is too faint.
         error: { main: "#ff8a80", contrastText: "#3b0a07" },
         background: { default: "#0f141b", paper: "#171d26" },
+        // Off-white: pure white on near-black glares.
+        text: { primary: "#e4e9f0", secondary: "#a8b3c2" },
       },
     },
   },

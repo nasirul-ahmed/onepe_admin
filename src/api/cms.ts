@@ -23,6 +23,7 @@ import type {
   MoneyActionStatus,
   OwnerAlert,
   PendingRecharge,
+  PlanPriceAlert,
   DailyReport,
   Dashboard,
   LedgerFilters,
@@ -110,10 +111,8 @@ export const paymentGatewaysApi = {
     input: Partial<{ isActive: boolean; displayName: string; sortOrder: number; newDefault: PaymentGatewayName }>,
   ) => data(api.patch<GatewayList>(`/cms/payment-gateways/${name}`, input)),
   makeDefault: (name: PaymentGatewayName) => data(api.post<GatewayList>(`/cms/payment-gateways/${name}/make-default`)),
-  validateConfig: (name: PaymentGatewayName, config: unknown) =>
-    data(api.post<ConfigValidation>(`/cms/payment-gateways/${name}/config/validate`, { config })),
-  saveConfig: (name: PaymentGatewayName, config: unknown) =>
-    data(api.put<GatewayList>(`/cms/payment-gateways/${name}/config`, { config })),
+  validateConfig: (name: PaymentGatewayName, config: unknown) => data(api.post<ConfigValidation>(`/cms/payment-gateways/${name}/config/validate`, { config })),
+  saveConfig: (name: PaymentGatewayName, config: unknown) => data(api.put<GatewayList>(`/cms/payment-gateways/${name}/config`, { config })),
 };
 
 export const rechargeProvidersApi = {
@@ -208,6 +207,20 @@ export const queuesApi = {
   flaggedTopups: (state: "open" | "reviewed", cursor?: string) =>
     data(api.get<CursorPage<FlaggedTopup>>("/cms/topups/flagged", { params: clean({ state, cursor, limit: 50 }) })),
   reviewTopup: (id: string, note: string) => data(api.post(`/cms/topups/${id}/review`, { note })),
+};
+
+export const planPriceAlertsApi = {
+  list: (state: "open" | "reviewed", cursor?: string) =>
+    data(
+      api.get<CursorPage<PlanPriceAlert>>("/cms/plan-price-alerts", { params: clean({ state, cursor, limit: 50 }) }),
+    ),
+  count: () => data(api.get<{ open: number }>("/cms/plan-price-alerts/count")),
+  review: (id: string, note: string) => data(api.post(`/cms/plan-price-alerts/${id}/review`, { note })),
+  setHidden: (id: string, hidden: boolean) =>
+    data(api.post(`/cms/plan-price-alerts/${id}/plan-visibility`, { hidden })),
+  /** Waits for the plans provider, which can be slow. */
+  refreshPlans: (id: string) =>
+    data(api.post<{ planCount: number }>(`/cms/plan-price-alerts/${id}/refresh-plans`, {}, { timeout: 60_000 })),
 };
 
 export const alertsApi = {

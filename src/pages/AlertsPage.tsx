@@ -21,6 +21,8 @@ function entityLink(a: OwnerAlert): { to: string; label: string } | null {
       return { to: `/transactions/topup/${a.entityId}`, label: "Open top-up" };
     case "service_order":
       return { to: `/transactions/recharge/${encodeURIComponent(a.entityId)}`, label: "Open recharge" };
+    case "plan_price_alert":
+      return { to: "/plans/price-alerts", label: "Open price alerts" };
     default:
       return null;
   }

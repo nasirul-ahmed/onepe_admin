@@ -42,6 +42,7 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 | Pending recharges | all; acting: super admin, admin | Open recharges oldest first, parked ones marked; check status now; ask to mark successful/failed (allowed once parked or 10 min old) |
 | Approvals | all; deciding: super admin, admin | Money-action requests: waiting, mine, all; approve (runs it), reject with a note, withdraw your own. Menu count of requests waiting for you |
 | Flagged top-ups | all; review: super admin, admin | Top-ups flagged by the webhook rules; mark reviewed with a note |
+| Plan price alerts | all; acting: super admin, admin | Recharges refused because the plan's price had changed: refresh the plans, stop or restart selling the plan, mark handled with a note |
 | Alerts | super admin | Owner alerts for manual money actions, account actions and reviews; menu badge and header button; mark seen |
 | Bank check | super admin, admin; correcting: super admin | A day's closing balance against what users were owed, with the gateway money not paid in yet; shortfalls need an explanation and alert the owner; 30-day history |
 | Customers | all; account actions: super admin, admin | Find by phone; wallet, ledger, transactions, devices, staff actions; suspend, unsuspend, sign out everywhere (with a reason) |

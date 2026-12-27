@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import type { ComponentType } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { hiddenScrollbar } from "../theme";
 import { BrandMark } from "./BrandMark";
 
 const OPEN_WIDTH = 248;
@@ -42,9 +43,6 @@ const screenReaderOnly = {
   clipPath: "inset(50%)",
   whiteSpace: "nowrap",
 } as const;
-
-/** The menu still scrolls (wheel, touch, keyboard) on short screens; only the bar is hidden. */
-const hiddenScrollbar = { scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } } as const;
 
 const countText = (count: number) => (count > 99 ? "99+" : String(count));
 

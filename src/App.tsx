@@ -29,6 +29,7 @@ const DashboardPage = page(() => import("./pages/DashboardPage"), "DashboardPage
 const FlaggedTopupsPage = page(() => import("./pages/FlaggedTopupsPage"), "FlaggedTopupsPage");
 const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
 const PendingRechargesPage = page(() => import("./pages/PendingRechargesPage"), "PendingRechargesPage");
+const PlanPriceAlertsPage = page(() => import("./pages/PlanPriceAlertsPage"), "PlanPriceAlertsPage");
 const SearchItemsPage = page(() => import("./pages/SearchItemsPage"), "SearchItemsPage");
 const FindPage = page(() => import("./pages/TransactionDetailPage"), "FindPage");
 const TransactionDetailPage = page(() => import("./pages/TransactionDetailPage"), "TransactionDetailPage");
@@ -99,6 +100,7 @@ export function App() {
         <Route path="approvals" element={loaded(<ApprovalsPage />)} />
         <Route path="recharges/pending" element={loaded(<PendingRechargesPage />)} />
         <Route path="topups/flagged" element={loaded(<FlaggedTopupsPage />)} />
+        <Route path="plans/price-alerts" element={loaded(<PlanPriceAlertsPage />)} />
         {isSuper && <Route path="alerts" element={loaded(<AlertsPage />)} />}
         {isAdmin && <Route path="bank-check" element={loaded(<BankCheckPage />)} />}
         <Route path="customers" element={loaded(<CustomersPage />)} />

@@ -2,7 +2,7 @@ import { Box, Link, useMediaQuery, useTheme } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
-import { alertsApi, moneyActionsApi } from "../api/cms";
+import { alertsApi, moneyActionsApi, planPriceAlertsApi } from "../api/cms";
 import { useAuth } from "../auth/AuthProvider";
 import { useSidebarCollapsed } from "../lib/useSidebarCollapsed";
 import { Header } from "./Header";
@@ -18,6 +18,7 @@ import {
   LedgerIcon,
   PaymentsIcon,
   PendingIcon,
+  PriceTagIcon,
   ReportIcon,
   SearchItemsIcon,
   ServicesIcon,
@@ -65,6 +66,13 @@ export function Layout() {
       enabled: isAdmin,
       refetchInterval: 60_000,
     }).data?.items.filter((a) => a.makerId !== user?.id).length ?? 0;
+  const priceAlertCount =
+    useQuery({
+      queryKey: ["cms", "plan-price-alerts-count"],
+      queryFn: planPriceAlertsApi.count,
+      enabled: isAdmin,
+      refetchInterval: 60_000,
+    }).data?.open ?? 0;
 
   const groups: NavGroup[] = [
     {
@@ -81,6 +89,7 @@ export function Layout() {
         { to: "/approvals", label: "Approvals", icon: ApprovalsIcon, count: waitingForMe },
         { to: "/recharges/pending", label: "Pending recharges", icon: PendingIcon },
         { to: "/topups/flagged", label: "Flagged top-ups", icon: FlagIcon },
+        { to: "/plans/price-alerts", label: "Plan price alerts", icon: PriceTagIcon, count: priceAlertCount },
       ],
     },
     {

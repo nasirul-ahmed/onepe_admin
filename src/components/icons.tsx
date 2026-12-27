@@ -39,6 +39,7 @@ export const AlertsIcon = outline("M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"
 export const ApprovalsIcon = outline("M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6zM9 12l2 2 4-4");
 export const PendingIcon = outline("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2");
 export const FlagIcon = outline("M6 21V4h11l-2 4 2 4H6");
+export const PriceTagIcon = outline("M4 4h8l8.5 8.5-8 8L4 12zM8.5 8.5h.01");
 export const CustomersIcon = outline(
   "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM3 20c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5M16 4.5a3.5 3.5 0 0 1 0 6M18 15c2 .8 3 2.5 3 5",
 );

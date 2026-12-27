@@ -500,6 +500,28 @@ export interface FlaggedTopup {
   reviewNote: string | null;
 }
 
+/** Recharges refused because the plan's price was not the one the customer saw (M11.9). */
+export interface PlanPriceAlert {
+  id: string;
+  planId: string;
+  planName: string | null;
+  operatorId: string;
+  circleId: string;
+  /** What the last refused customer saw. */
+  shownPaise: number;
+  /** The plan's price when it was refused. */
+  chargedPricePaise: number;
+  /** The plan's price now; null when the plan no longer exists. */
+  livePricePaise: number | null;
+  refusedCount: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  planState: "on_sale" | "hidden" | "withdrawn";
+  reviewedAt: string | null;
+  reviewedByEmail: string | null;
+  reviewNote: string | null;
+}
+
 export interface OwnerAlert {
   id: string;
   kind: string;

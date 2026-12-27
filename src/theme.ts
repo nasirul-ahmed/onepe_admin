@@ -3,6 +3,9 @@ import { createTheme } from "@mui/material/styles";
 /** Fingers need bigger targets than a mouse pointer. */
 const TOUCH = "@media (pointer: coarse)";
 
+/** Hides only the bar: the area still scrolls by wheel, touch and keyboard. */
+export const hiddenScrollbar = { scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } } as const;
+
 /** Set on <html> with the active theme, "light" or "dark". */
 export const COLOR_SCHEME_ATTRIBUTE = "data-color-scheme";
 
@@ -45,6 +48,8 @@ export const theme = createTheme({
     button: { textTransform: "none" },
   },
   components: {
+    // The page itself. Wide tables and the JSON editor keep their bars, which show there is more to see.
+    MuiCssBaseline: { styleOverrides: { html: hiddenScrollbar } },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: { root: { minHeight: 40, [TOUCH]: { minHeight: 44 } } },

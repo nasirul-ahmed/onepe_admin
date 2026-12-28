@@ -18,14 +18,26 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { appServicesApi } from "../api/cms";
 import { errorMessage } from "../api/client";
-import type { AppService, AppServiceInput, AppServiceType } from "../api/types";
+import { billersApi } from "../api/rewards";
+import type { AppService, AppServiceInput, AppServiceType, ServiceScreen } from "../api/types";
 import { EDITOR_ROLES, useAuth } from "../auth/AuthProvider";
 import { RowCard } from "../components/Cards";
 import { PageHeader, QueryState } from "../components/PageState";
+import { SERVICE_CATEGORIES, SERVICE_ICONS, SERVICE_SCREENS } from "../lib/services";
 import { useCompactScreen } from "../lib/useCompactScreen";
 
 const KEY = ["cms", "app-services"];
 const TYPES: AppServiceType[] = ["recharge", "bill", "finance", "other"];
+
+interface Option {
+  value: string;
+  label: string;
+}
+const toOption = (value: string): Option => ({ value, label: value });
+const ICON_OPTIONS = SERVICE_ICONS.map(toOption);
+/** Keeps a value that was saved before and isn't in the list, so opening the form doesn't lose it. */
+const withCurrent = (options: Option[], current: string) =>
+  !current || options.some((o) => o.value === current) ? options : [...options, toOption(current)];
 
 interface FormState {
   name: string;
@@ -33,11 +45,10 @@ interface FormState {
   type: AppServiceType;
   category: string;
   icon: string;
-  route: string;
+  screen: ServiceScreen;
+  billerCategory: string;
   keywords: string;
-  priority: string;
   displayOrder: string;
-  discountPercentage: string;
   discountLabel: string;
   isPopular: boolean;
   isActive: boolean;
@@ -46,14 +57,13 @@ interface FormState {
 const emptyForm: FormState = {
   name: "",
   slug: "",
-  type: "recharge",
-  category: "",
-  icon: "",
-  route: "",
+  type: "bill",
+  category: "bill",
+  icon: "receipt",
+  screen: "bill_payment",
+  billerCategory: "",
   keywords: "",
-  priority: "0",
   displayOrder: "0",
-  discountPercentage: "",
   discountLabel: "",
   isPopular: false,
   isActive: true,
@@ -65,12 +75,10 @@ const toForm = (s: AppService): FormState => ({
   type: s.type,
   category: s.category,
   icon: s.icon ?? "",
-  route: s.route,
+  screen: s.screen,
+  billerCategory: s.billerCategory ?? "",
   keywords: (s.keywords ?? []).join(", "),
-  priority: String(s.priority),
   displayOrder: String(s.displayOrder),
-  discountPercentage:
-    s.discountPercentage === null || s.discountPercentage === undefined ? "" : String(s.discountPercentage),
   discountLabel: s.discountLabel ?? "",
   isPopular: s.isPopular,
   isActive: s.isActive,
@@ -79,27 +87,22 @@ const toForm = (s: AppService): FormState => ({
 function toInput(f: FormState): Partial<AppServiceInput> | string {
   if (f.name.trim().length < 2) return "Name needs at least 2 characters.";
   if (!/^[a-z0-9-]{2,}$/.test(f.slug)) return "Slug: lowercase letters, digits and hyphens only.";
-  if (f.category.trim().length < 2) return "Category needs at least 2 characters.";
-  if (f.route.trim().length < 2) return "Route is required.";
-  const whole = (v: string) => Number.isInteger(Number(v)) && Number(v) >= 0;
-  if (!whole(f.priority) || !whole(f.displayOrder))
-    return "Priority and display order must be whole numbers, 0 or more.";
-  const discount = f.discountPercentage.trim() === "" ? null : Number(f.discountPercentage);
-  if (discount !== null && (Number.isNaN(discount) || discount < 0 || discount > 100)) return "Discount must be 0–100.";
+  const paysBills = f.screen === "bill_payment";
+  if (paysBills && !f.billerCategory) return "Choose which companies this service pays.";
+  if (!/^\d+$/.test(f.displayOrder)) return "Display order must be a whole number, 0 or more.";
   return {
     name: f.name.trim(),
     slug: f.slug,
     type: f.type,
-    category: f.category.trim(),
-    icon: f.icon.trim() || undefined,
-    route: f.route.trim(),
+    category: f.category,
+    icon: f.icon,
+    screen: f.screen,
+    billerCategory: paysBills ? f.billerCategory : null,
     keywords: f.keywords
       .split(",")
       .map((k) => k.trim())
       .filter(Boolean),
-    priority: Number(f.priority),
     displayOrder: Number(f.displayOrder),
-    discountPercentage: discount,
     discountLabel: f.discountLabel.trim() || null,
     isPopular: f.isPopular,
     isActive: f.isActive,
@@ -112,6 +115,8 @@ export function AppServicesPage() {
   const qc = useQueryClient();
   const compactScreen = useCompactScreen();
   const list = useQuery({ queryKey: KEY, queryFn: appServicesApi.list });
+  const billers = useQuery({ queryKey: ["cms", "billers"], queryFn: billersApi.list });
+  const billerCategories = [...new Set(billers.data?.map((b) => b.category))].map(toOption);
 
   const [editing, setEditing] = useState<{ id: string | null; form: FormState } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -166,7 +171,8 @@ export function AppServicesPage() {
       "icon",
       "isPopular",
       "priority",
-      "route",
+      "screen",
+      "billerCategory",
       "discountPercentage",
       "discountLabel",
       "keywords",
@@ -183,12 +189,13 @@ export function AppServicesPage() {
   };
 
   const services = list.data ?? [];
+  const lastOrder = Math.max(0, ...services.map((s) => s.displayOrder));
 
   return (
     <>
       <PageHeader
         title="App services"
-        description="The services grid in the app. The app shows a service only if it is live and its slug is one of the app's built-in pages (recharge, dth, electricity, water, gas, rent, fastag, insurance, credit-card, loan-emi, education-fees). While none are live, the app uses its own list."
+        description="The services in the app, in this order. Switch one off and it disappears from the app and takes no new payments; payments already made are finished. A new service works at once with one of the app's screens."
         actions={
           canEdit && (
             <>
@@ -197,7 +204,7 @@ export function AppServicesPage() {
               </Button>
               <Button
                 variant="contained"
-                onClick={() => (setFormError(null), setEditing({ id: null, form: emptyForm }))}
+                onClick={() => (setFormError(null), setEditing({ id: null, form: { ...emptyForm, displayOrder: String(lastOrder + 1) } }))}
               >
                 New service
               </Button>
@@ -215,23 +222,20 @@ export function AppServicesPage() {
         isLoading={list.isLoading}
         error={list.error}
         isEmpty={services.length === 0}
-        emptyText="No services in the CMS yet, so the app shows its built-in list."
+        emptyText="No services yet, so the app has nothing to pay with."
         onRetry={() => void list.refetch()}
       >
         <Stack spacing={1}>
           {services.map((s) => (
             <RowCard
               key={s.id}
-              media={
-                <Typography component="span" sx={{ fontSize: 24, textAlign: "center" }} aria-hidden>
-                  {s.icon}
-                </Typography>
-              }
               main={
                 <>
                   <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{s.name}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-                    {s.slug} · {s.category} · {s.route}
+                    {[s.slug, s.category, s.billerCategory && `companies: ${s.billerCategory}`]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </Typography>
                 </>
               }
@@ -291,7 +295,8 @@ export function AppServicesPage() {
                   required
                   value={editing.form.slug}
                   onChange={(e) => set({ slug: e.target.value.toLowerCase() })}
-                  helperText="Must match an app page"
+                  helperText="Used in links, for example electricity"
+                  disabled={!!editing.id}
                 />
               </Stack>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
@@ -308,25 +313,61 @@ export function AppServicesPage() {
                   ))}
                 </TextField>
                 <TextField
-                  label="Category"
-                  required
+                  select
+                  label="Shown under"
                   value={editing.form.category}
                   onChange={(e) => set({ category: e.target.value })}
-                />
+                >
+                  {withCurrent(SERVICE_CATEGORIES, editing.form.category).map((c) => (
+                    <MenuItem key={c.value} value={c.value}>
+                      {c.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
                 <TextField
+                  select
                   label="Icon"
                   value={editing.form.icon}
                   onChange={(e) => set({ icon: e.target.value })}
-                  helperText="Emoji"
-                />
+                >
+                  {withCurrent(ICON_OPTIONS, editing.form.icon).map((icon) => (
+                    <MenuItem key={icon.value} value={icon.value}>
+                      {icon.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Stack>
-              <TextField
-                label="Route"
-                required
-                value={editing.form.route}
-                onChange={(e) => set({ route: e.target.value })}
-                placeholder="services/recharge"
-              />
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <TextField
+                  select
+                  label="Screen"
+                  value={editing.form.screen}
+                  onChange={(e) => set({ screen: e.target.value as ServiceScreen })}
+                >
+                  {SERVICE_SCREENS.map((s) => (
+                    <MenuItem key={s.value} value={s.value}>
+                      {s.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                {editing.form.screen === "bill_payment" && (
+                  <TextField
+                    select
+                    label="Companies"
+                    required
+                    value={editing.form.billerCategory}
+                    onChange={(e) => set({ billerCategory: e.target.value })}
+                    error={billers.isError}
+                    helperText={billers.isError ? "Couldn't load the companies." : "From the Billers page"}
+                  >
+                    {withCurrent(billerCategories, editing.form.billerCategory).map((c) => (
+                      <MenuItem key={c.value} value={c.value}>
+                        {c.label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+              </Stack>
               <TextField
                 label="Search keywords"
                 value={editing.form.keywords}
@@ -341,24 +382,11 @@ export function AppServicesPage() {
                   onChange={(e) => set({ displayOrder: e.target.value })}
                 />
                 <TextField
-                  label="Priority"
-                  type="number"
-                  value={editing.form.priority}
-                  onChange={(e) => set({ priority: e.target.value })}
-                />
-              </Stack>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField
-                  label="Discount %"
-                  type="number"
-                  value={editing.form.discountPercentage}
-                  onChange={(e) => set({ discountPercentage: e.target.value })}
-                />
-                <TextField
-                  label="Discount label"
+                  label="Label on the tile"
                   value={editing.form.discountLabel}
                   onChange={(e) => set({ discountLabel: e.target.value })}
-                  placeholder="5% cashback"
+                  placeholder="No fee"
+                  helperText="Only promise what customers really get"
                 />
               </Stack>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
@@ -410,8 +438,8 @@ export function AppServicesPage() {
         <DialogTitle>Import services</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Paste a JSON array of services, for example the <code>appServices</code> list from the app's config.json.
-            All are added together, or none if any slug already exists.
+            Paste a JSON array of services. Each needs name, slug, type, category and screen, and for bills
+            billerCategory. All are added together, or none if any slug already exists.
           </Typography>
           <TextField
             label="Services (JSON array)"

@@ -221,6 +221,7 @@ function Figures({ d }: { d: BankCheckDay }) {
             label: "Recharges that day",
             value: d.rechargeSuccessPaise === null ? "—" : formatPaise(d.rechargeSuccessPaise),
           },
+          { label: "Rewards given that day (OnePe's own money)", value: formatPaise(d.rewardsPaidPaise) },
         ]}
       />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>

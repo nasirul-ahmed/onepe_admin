@@ -74,6 +74,9 @@ export interface BannerStats {
 
 export type AppServiceType = "recharge" | "bill" | "finance" | "other";
 
+/** A built-in screen of the app, see SERVICE_SCREENS in `lib/services.ts`. */
+export type ServiceScreen = "mobile_recharge" | "bill_payment";
+
 export interface AppService {
   id: string;
   name: string;
@@ -83,7 +86,9 @@ export interface AppService {
   icon: string | null;
   isPopular: boolean;
   priority: number;
-  route: string;
+  screen: ServiceScreen;
+  /** Which companies the bill payment screen lists. */
+  billerCategory: string | null;
   discountPercentage: number | null;
   discountLabel: string | null;
   keywords: string[] | null;
@@ -185,6 +190,24 @@ export type LedgerEntryType = "reserve" | "confirm" | "release" | "credit" | "ad
 export interface CursorPage<T> {
   items: T[];
   nextCursor: string | null;
+}
+
+/** A page of a long list, by number. */
+export interface PageRequest {
+  page: number;
+  limit: number;
+  /** `asOf` of page 1: later pages leave out rows added since. */
+  asOf?: string;
+}
+
+export interface NumberedPage<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+  /** More rows match than can be opened by page; `total` is that maximum. */
+  totalCapped: boolean;
+  asOf: string;
 }
 
 export interface SearchHit {
@@ -563,6 +586,7 @@ export interface BankCheckDay {
   topupsByGateway: Split[];
   topupSuccessPaise: number | null;
   rechargeSuccessPaise: number | null;
+  rewardsPaidPaise: number;
   unsettled: { totalPaise: number; byGateway: { gateway: string; delayDays: number; paise: number; count: number }[] };
   tolerancePaise: number;
   check: BankCheck | null;

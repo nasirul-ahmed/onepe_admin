@@ -33,6 +33,9 @@ export const LightIcon = outline(
 );
 export const DarkIcon = outline("M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z");
 
+export const EnterFullScreenIcon = outline("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
+export const ExitFullScreenIcon = outline("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5");
+
 export const DashboardIcon = outline("M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z");
 export const ReportIcon = outline("M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6");
 export const AlertsIcon = outline("M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4");
@@ -49,6 +52,11 @@ export const LedgerIcon = outline(
 );
 export const BannersIcon = outline("M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01");
 export const ServicesIcon = outline("M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z");
+/** A bill with a torn edge. */
+export const BillersIcon = outline("M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6");
+export const RewardsIcon = outline(
+  "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-4 0-5-4-2.5-4S12 7 12 7ZM12 7c4 0 5-4 2.5-4S12 7 12 7Z",
+);
 export const SearchItemsIcon = outline("M4 6h16M4 11h7M4 16h6M15.5 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20l-3-3");
 /** A bank building: columns under a roof (BO4 bank check). */
 export const BankIcon = outline("M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18");

@@ -13,6 +13,8 @@ import type {
   CmsStatus,
   CmsUser,
   CursorPage,
+  NumberedPage,
+  PageRequest,
   CustomerDetail,
   CustomerListItem,
   CheckStatusResult,
@@ -132,8 +134,8 @@ export type CustomerAction = "suspend" | "unsuspend" | "revoke-sessions";
 
 export const backOfficeApi = {
   search: (q: string) => data(api.get<{ items: SearchHit[] }>("/cms/search", { params: { q } })),
-  customers: (params: { status?: CustomerStatus; phone?: string; cursor?: string; limit?: number }) =>
-    data(api.get<CursorPage<CustomerListItem>>("/cms/customers", { params: clean(params) })),
+  customers: (filters: { status?: CustomerStatus; phone?: string }, page: PageRequest) =>
+    data(api.get<NumberedPage<CustomerListItem>>("/cms/customers", { params: clean({ ...filters, ...page }) })),
   customer: (id: string) => data(api.get<CustomerDetail>(`/cms/customers/${id}`)),
   customerAction: (id: string, action: CustomerAction, reason: string) =>
     data(
@@ -141,12 +143,12 @@ export const backOfficeApi = {
         reason,
       }),
     ),
-  transactions: (filters: TransactionFilters, cursor?: string, limit = 50) =>
-    data(api.get<CursorPage<TransactionRow>>("/cms/transactions", { params: clean({ ...filters, cursor, limit }) })),
+  transactions: (filters: TransactionFilters, page: PageRequest) =>
+    data(api.get<NumberedPage<TransactionRow>>("/cms/transactions", { params: clean({ ...filters, ...page }) })),
   topup: (id: string) => data(api.get<TopupDetail>(`/cms/transactions/topup/${id}`)),
   recharge: (id: string) => data(api.get<RechargeDetail>(`/cms/transactions/recharge/${encodeURIComponent(id)}`)),
-  ledger: (filters: LedgerFilters, cursor?: string, limit = 50) =>
-    data(api.get<CursorPage<LedgerRow>>("/cms/ledger", { params: clean({ ...filters, cursor, limit }) })),
+  ledger: (filters: LedgerFilters, page: PageRequest) =>
+    data(api.get<NumberedPage<LedgerRow>>("/cms/ledger", { params: clean({ ...filters, ...page }) })),
   /** CSV through the authenticated client (a plain link would not carry the access token). */
   exportCsv: async (what: "transactions" | "ledger", filters: TransactionFilters | LedgerFilters) => {
     const res = await api.get<Blob>(`/cms/${what}/export`, {

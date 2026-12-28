@@ -1,5 +1,4 @@
-import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
@@ -7,9 +6,11 @@ import { backOfficeApi } from "../api/cms";
 import type { LedgerEntryType, LedgerFilters, MoneyKind, MoneyOutcome, TransactionFilters } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { FilterPanel, filterSelect } from "../components/FilterPanel";
-import { LedgerList, LoadMore, ledgerLabel, TransactionList } from "../components/MoneyLists";
-import { PageHeader, QueryState } from "../components/PageState";
+import { LedgerList, ledgerLabel, TransactionList } from "../components/MoneyLists";
+import { PageHeader } from "../components/PageState";
+import { NumberedList } from "../components/Paging";
 import { saveBlob } from "../lib/format";
+import { resetPage, useNumberedList } from "../lib/useNumberedList";
 
 const KINDS: { value: "" | MoneyKind; label: string }[] = [
   { value: "", label: "Any type" },
@@ -37,6 +38,7 @@ function useUrlFilters<T extends Record<string, string | undefined>>(keys: (keyo
     const next = new URLSearchParams(window.location.search);
     if (value) next.set(key, value);
     else next.delete(key);
+    resetPage(next);
     setParams(next, { replace: true });
   };
   const active = Object.values(values).filter(Boolean).length;
@@ -130,13 +132,7 @@ export function TransactionsPage() {
     userId: f.values.userId || undefined,
   };
 
-  const list = useInfiniteQuery({
-    queryKey: ["cms", "transactions", filters],
-    queryFn: ({ pageParam }) => backOfficeApi.transactions(filters, pageParam),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const list = useNumberedList("transactions", filters, (page) => backOfficeApi.transactions(filters, page));
 
   return (
     <>
@@ -215,22 +211,9 @@ export function TransactionsPage() {
           Showing one customer's transactions.
         </Alert>
       )}
-      <QueryState
-        isLoading={list.isLoading}
-        error={list.error}
-        isEmpty={rows.length === 0}
-        emptyText="No transactions match these filters."
-        onRetry={() => void list.refetch()}
-      >
-        <Box aria-busy={list.isFetching}>
-          <TransactionList rows={rows} />
-        </Box>
-        <LoadMore
-          hasMore={!!list.hasNextPage}
-          loading={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        />
-      </QueryState>
+      <NumberedList list={list} emptyText="No transactions match these filters.">
+        {(rows) => <TransactionList rows={rows} />}
+      </NumberedList>
     </>
   );
 }
@@ -246,13 +229,7 @@ export function LedgerPage() {
     userId: f.values.userId || undefined,
   };
 
-  const list = useInfiniteQuery({
-    queryKey: ["cms", "ledger", filters],
-    queryFn: ({ pageParam }) => backOfficeApi.ledger(filters, pageParam),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const list = useNumberedList("ledger", filters, (page) => backOfficeApi.ledger(filters, page));
 
   return (
     <>
@@ -287,22 +264,9 @@ export function LedgerPage() {
           Showing one customer's ledger.
         </Alert>
       )}
-      <QueryState
-        isLoading={list.isLoading}
-        error={list.error}
-        isEmpty={rows.length === 0}
-        emptyText="No ledger entries match these filters."
-        onRetry={() => void list.refetch()}
-      >
-        <Box aria-busy={list.isFetching}>
-          <LedgerList rows={rows} />
-        </Box>
-        <LoadMore
-          hasMore={!!list.hasNextPage}
-          loading={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        />
-      </QueryState>
+      <NumberedList list={list} emptyText="No ledger entries match these filters.">
+        {(rows) => <LedgerList rows={rows} />}
+      </NumberedList>
     </>
   );
 }

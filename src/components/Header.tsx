@@ -19,6 +19,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import type { CmsUser } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { AlertsIcon, CollapseIcon, ExpandIcon, MenuIcon, SearchIcon, UsersIcon } from "./icons";
+import { FullScreenButton, FullScreenMenuButton } from "./FullScreenButton";
 import { ThemeButton, ThemeChoice } from "./ThemeControls";
 
 /** Phone number, customer id or any top-up / recharge reference; exact matches (BO1). */
@@ -104,6 +105,7 @@ function AccountMenu({ user }: { user: CmsUser }) {
         <Chip size="small" label={ROLE_LABEL[user.role]} />
         <Divider sx={{ my: 2 }} />
         <ThemeChoice />
+        <FullScreenMenuButton />
         <Divider sx={{ my: 2 }} />
         <Button
           fullWidth
@@ -159,6 +161,7 @@ export function Header(props: {
         </Tooltip>
         <HeaderSearch />
         <Box sx={{ ml: "auto", display: "flex", alignItems: "center", gap: { xs: 0, sm: 1 }, flexShrink: 0 }}>
+          <FullScreenButton />
           <ThemeButton />
           {alertCount !== null && (
             <Tooltip title="Alerts">

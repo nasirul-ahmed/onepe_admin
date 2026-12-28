@@ -1,9 +1,10 @@
-import { Box, MenuItem, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Box, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { auditApi } from "../api/cms";
 import type { AuditEntry } from "../api/types";
 import { PageHeader, QueryState } from "../components/PageState";
+import { PageControls } from "../components/Paging";
 import { formatDateTime } from "../lib/format";
 
 const PAGE_SIZE = 25;
@@ -132,11 +133,7 @@ export function AuditLogPage() {
             </Paper>
           ))}
         </Stack>
-        {pages > 1 && (
-          <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-            <Pagination count={pages} page={page} onChange={(_, p) => setPage(p)} siblingCount={0} />
-          </Box>
-        )}
+        <PageControls page={page} pages={pages} onPage={(p) => (setPage(p), window.scrollTo(0, 0))} />
       </QueryState>
     </>
   );

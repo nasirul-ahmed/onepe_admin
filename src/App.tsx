@@ -21,6 +21,7 @@ const AppServicesPage = page(() => import("./pages/AppServicesPage"), "AppServic
 const ApprovalsPage = page(() => import("./pages/ApprovalsPage"), "ApprovalsPage");
 const AuditLogPage = page(() => import("./pages/AuditLogPage"), "AuditLogPage");
 const BankCheckPage = page(() => import("./pages/BankCheckPage"), "BankCheckPage");
+const BillersPage = page(() => import("./pages/BillersPage"), "BillersPage");
 const BannersPage = page(() => import("./pages/BannersPage"), "BannersPage");
 const CustomersPage = page(() => import("./pages/CustomersPage"), "CustomersPage");
 const CustomerDetailPage = page(() => import("./pages/CustomersPage"), "CustomerDetailPage");
@@ -30,6 +31,7 @@ const FlaggedTopupsPage = page(() => import("./pages/FlaggedTopupsPage"), "Flagg
 const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
 const PendingRechargesPage = page(() => import("./pages/PendingRechargesPage"), "PendingRechargesPage");
 const PlanPriceAlertsPage = page(() => import("./pages/PlanPriceAlertsPage"), "PlanPriceAlertsPage");
+const RewardsPage = page(() => import("./pages/RewardsPage"), "RewardsPage");
 const SearchItemsPage = page(() => import("./pages/SearchItemsPage"), "SearchItemsPage");
 const FindPage = page(() => import("./pages/TransactionDetailPage"), "FindPage");
 const TransactionDetailPage = page(() => import("./pages/TransactionDetailPage"), "TransactionDetailPage");
@@ -111,6 +113,8 @@ export function App() {
         <Route path="find" element={loaded(<FindPage />)} />
         <Route path="banners" element={loaded(<BannersPage />)} />
         <Route path="services" element={loaded(<AppServicesPage />)} />
+        <Route path="billers" element={loaded(<BillersPage />)} />
+        <Route path="rewards" element={loaded(<RewardsPage />)} />
         <Route path="search" element={loaded(<SearchItemsPage />)} />
         <Route path="payments" element={loaded(<PaymentsPage />)} />
         {/* Old "Provider health" address; the payments page now shows provider success rates. */}

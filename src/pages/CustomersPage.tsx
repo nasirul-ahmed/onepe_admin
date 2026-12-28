@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link as RouterLink, useParams, useSearchParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
@@ -26,7 +26,9 @@ import type { CustomerDetail, CustomerStatus } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { cardLink, Facts, Mono, SectionCard } from "../components/Cards";
 import { filterSelect } from "../components/FilterPanel";
-import { LedgerList, LoadMore, TransactionList } from "../components/MoneyLists";
+import { LedgerList, TransactionList } from "../components/MoneyLists";
+import { NumberedList } from "../components/Paging";
+import { resetPage, useNumberedList } from "../lib/useNumberedList";
 import { PageHeader, QueryState } from "../components/PageState";
 import { formatDateTime, formatPaise } from "../lib/format";
 
@@ -55,20 +57,15 @@ export function CustomersPage() {
   const phone = params.get("phone") ?? "";
   const [phoneInput, setPhoneInput] = useState(phone);
 
-  const list = useInfiniteQuery({
-    queryKey: ["cms", "customers", status, phone],
-    queryFn: ({ pageParam }) =>
-      backOfficeApi.customers({ status: status || undefined, phone: phone || undefined, cursor: pageParam }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
-  });
-  const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const filters = { status: status || undefined, phone: phone || undefined };
+  const list = useNumberedList("customers", filters, (page) => backOfficeApi.customers(filters, page));
 
   const update = (key: string, value: string) => {
     // From the address bar, not the last render: two quick changes in a row must both survive.
     const next = new URLSearchParams(window.location.search);
     if (value) next.set(key, value);
     else next.delete(key);
+    resetPage(next);
     setParams(next, { replace: true });
   };
 
@@ -116,66 +113,62 @@ export function CustomersPage() {
           <Button onClick={() => (setPhoneInput(""), setParams({}, { replace: true }))}>Clear</Button>
         )}
       </Box>
-      <QueryState
-        isLoading={list.isLoading}
-        error={list.error}
-        isEmpty={rows.length === 0}
-        emptyText={phone ? "No customer has this phone number." : "No customers yet."}
-        onRetry={() => void list.refetch()}
+      <NumberedList
+        list={list}
+        emptyText={
+          phone ? "No customer has this phone number." : status ? "No customers with this status." : "No customers yet."
+        }
       >
-        <Stack spacing={1} aria-busy={list.isFetching}>
-          {rows.map((c) => (
-            <Paper
-              key={c.id}
-              variant="outlined"
-              sx={{
-                position: "relative",
-                px: 2,
-                py: 1.5,
-                display: "grid",
-                alignItems: "center",
-                columnGap: 2,
-                rowGap: 0.5,
-                // One line with aligned columns on wide screens, a small card elsewhere.
-                gridTemplateColumns: {
-                  xs: "minmax(0, 1fr) auto",
-                  lg: "minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3fr) 130px",
-                },
-                gridTemplateAreas: {
-                  xs: '"who status" "money money" "joined joined"',
-                  lg: '"who money joined status"',
-                },
-              }}
-            >
-              <Box sx={{ gridArea: "who", minWidth: 0 }}>
-                <Link component={RouterLink} to={`/customers/${c.id}`} sx={cardLink}>
-                  {c.phone ?? "No phone"}
-                </Link>
-                {c.name && (
-                  <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-                    {c.name}
-                  </Typography>
-                )}
-              </Box>
-              <Typography variant="body2" sx={{ gridArea: "money", fontVariantNumeric: "tabular-nums" }}>
-                Balance {formatPaise(c.balancePaise)}
-                {c.heldPaise > 0 ? ` (held ${formatPaise(c.heldPaise)})` : ""}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ gridArea: "joined" }}>
-                Joined {formatDateTime(c.createdAt)}
-              </Typography>
-              <Box sx={{ gridArea: "status", justifySelf: "end", alignSelf: { xs: "start", lg: "center" } }}>
-                <CustomerStatusChip status={c.status} />
-              </Box>
-            </Paper>
-          ))}
-        </Stack>
-        <LoadMore
-          hasMore={!!list.hasNextPage}
-          loading={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        />
-      </QueryState>
+        {(rows) => (
+          <Stack spacing={1}>
+            {rows.map((c) => (
+              <Paper
+                key={c.id}
+                variant="outlined"
+                sx={{
+                  position: "relative",
+                  px: 2,
+                  py: 1.5,
+                  display: "grid",
+                  alignItems: "center",
+                  columnGap: 2,
+                  rowGap: 0.5,
+                  // One line with aligned columns on wide screens, a small card elsewhere.
+                  gridTemplateColumns: {
+                    xs: "minmax(0, 1fr) auto",
+                    lg: "minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3fr) 130px",
+                  },
+                  gridTemplateAreas: {
+                    xs: '"who status" "money money" "joined joined"',
+                    lg: '"who money joined status"',
+                  },
+                }}
+              >
+                <Box sx={{ gridArea: "who", minWidth: 0 }}>
+                  <Link component={RouterLink} to={`/customers/${c.id}`} sx={cardLink}>
+                    {c.phone ?? "No phone"}
+                  </Link>
+                  {c.name && (
+                    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+                      {c.name}
+                    </Typography>
+                  )}
+                </Box>
+                <Typography variant="body2" sx={{ gridArea: "money", fontVariantNumeric: "tabular-nums" }}>
+                  Balance {formatPaise(c.balancePaise)}
+                  {c.heldPaise > 0 ? ` (held ${formatPaise(c.heldPaise)})` : ""}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ gridArea: "joined" }}>
+                  Joined {formatDateTime(c.createdAt)}
+                </Typography>
+                <Box sx={{ gridArea: "status", justifySelf: "end", alignSelf: { xs: "start", lg: "center" } }}>
+                  <CustomerStatusChip status={c.status} />
+                </Box>
+              </Paper>
+            ))}
+          </Stack>
+        )}
+      </NumberedList>
     </>
   );
 }

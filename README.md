@@ -50,7 +50,9 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 | Ledger | all; CSV export: super admin, admin | Every wallet balance change, with filters |
 | Header search | all | Exact phone number or any money reference; one hit opens it |
 | Banners | all roles; editing: super admin, admin, editor | Create, edit, switch on/off, delete home-screen banners; views, clicks, CTR |
-| App services | all; editing as above | The app's services grid: create, edit, switch off, import a JSON list |
+| App services | all; editing as above | The app's services: create, edit, switch on or off, import a JSON list. Icon, screen and companies are chosen from what the app has (`lib/services.ts`) |
+| Billers | all; switching: super admin, admin, editor | Companies bills can be paid to, from the bill provider; switch each one on or off |
+| Rewards | all; settings and prizes: super admin; coupon codes: also admin | Invite money and scratch cards: budget, amounts, limits, cash prizes, brand coupons and their codes, what was given and paid |
 | Search items | all; editing as above | What the app's search can find |
 | Payments & providers | all; editing: super admin, admin | Gateways: on/off, default, JSON settings editor checked by the server. Recharge providers: on/off, priority, success rates |
 | CMS users | super admin | Create admins, change role/status/password, reset 2FA |
@@ -69,9 +71,14 @@ Each signed-in page is its own chunk, loaded when it is first opened (`page()` i
 - Build pages from the shared parts: `components/Cards.tsx` (`SectionCard`, `Facts`, `RowCard`, `ActionRow`),
   `components/FilterPanel.tsx` (folds behind a button on phones), `components/PageState.tsx` (page header, loading, error
   and empty states) and `components/icons.tsx` (inline SVGs, no icon package).
+- Full screen: header button, or the account menu on phones. Hidden where the browser doesn't offer it (iPhone).
 - Theme: light, dark or the device's setting, saved in this browser. The header button switches light and dark; the
   account menu has all three (on phones, only there). Printing always uses light. In code read the active theme with
   `useColorScheme()`, never `prefers-color-scheme`.
+- Long lists (Transactions, Ledger, Customers): `useNumberedList` with `<NumberedList>` (`components/Paging.tsx`). Page,
+  rows per page and filters are in the address bar. From page 2 on, the list stays as it was when page 1 was opened.
+  Up to 50,000 rows can be opened; filters reach the rest. Work queues (Alerts, Approvals, Flagged top-ups, Plan price
+  alerts) keep "Load more", because staff empty them from the top.
 - Colours, text sizes and touch sizes are set in `theme.ts`. Show times with `formatDateTime` (India time).
 - Long form dialogs use the whole screen on phones: `fullScreen={useCompactScreen()}`.
 

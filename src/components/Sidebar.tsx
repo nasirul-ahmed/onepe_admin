@@ -100,43 +100,48 @@ function SidebarLink({ item, collapsed, onOpen }: { item: NavItem; collapsed: bo
 function SidebarContent(props: { groups: NavGroup[]; collapsed: boolean; onOpen: () => void }) {
   const { groups, collapsed, onOpen } = props;
   return (
-    <Box
-      component="nav"
-      id="main-menu"
-      aria-label="Main"
-      sx={{ overflowX: "hidden", overflowY: "auto", pb: 2, ...hiddenScrollbar }}
-    >
-      <Toolbar sx={{ gap: 1.5, px: { xs: 2, sm: 2 } }}>
-        <BrandMark />
-        {!collapsed && (
-          <Typography variant="h6" component="span" noWrap sx={{ fontWeight: 700 }}>
-            OnePe Admin
-          </Typography>
-        )}
-      </Toolbar>
-      {groups.map((group, i) => (
-        <List
-          key={group.title}
-          disablePadding
-          aria-label={group.title}
-          sx={{ pt: 1, ...(collapsed && i > 0 && { mt: 1, borderTop: 1, borderColor: "divider" }) }}
-          subheader={
-            collapsed ? undefined : (
-              <ListSubheader
-                disableSticky
-                sx={{ px: 3, pt: 0.5, lineHeight: 2, fontSize: "0.75rem", bgcolor: "transparent" }}
-              >
-                {group.title}
-              </ListSubheader>
-            )
-          }
-        >
-          {group.items.map((item) => (
-            <SidebarLink key={item.to} item={item} collapsed={collapsed} onOpen={onOpen} />
-          ))}
-        </List>
-      ))}
-    </Box>
+    <>
+      {/* Outside the scrolling menu, so the logo stays put. The border continues the page header's line. */}
+      <Box sx={{ flexShrink: 0, borderBottom: 1, borderColor: "divider" }}>
+        <Toolbar sx={{ gap: 1.5, px: { xs: 2, sm: 2 } }}>
+          <BrandMark />
+          {!collapsed && (
+            <Typography variant="h6" component="span" noWrap sx={{ fontWeight: 700 }}>
+              OnePe Admin
+            </Typography>
+          )}
+        </Toolbar>
+      </Box>
+      <Box
+        component="nav"
+        id="main-menu"
+        aria-label="Main"
+        sx={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", py: 1, ...hiddenScrollbar }}
+      >
+        {groups.map((group, i) => (
+          <List
+            key={group.title}
+            disablePadding
+            aria-label={group.title}
+            sx={{ pt: 1, ...(collapsed && i > 0 && { mt: 1, borderTop: 1, borderColor: "divider" }) }}
+            subheader={
+              collapsed ? undefined : (
+                <ListSubheader
+                  disableSticky
+                  sx={{ px: 3, pt: 0.5, lineHeight: 2, fontSize: "0.75rem", bgcolor: "transparent" }}
+                >
+                  {group.title}
+                </ListSubheader>
+              )
+            }
+          >
+            {group.items.map((item) => (
+              <SidebarLink key={item.to} item={item} collapsed={collapsed} onOpen={onOpen} />
+            ))}
+          </List>
+        ))}
+      </Box>
+    </>
   );
 }
 

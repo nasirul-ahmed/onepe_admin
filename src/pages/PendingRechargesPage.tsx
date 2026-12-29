@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { queuesApi } from "../api/cms";
-import type { CheckStatusResult, MoneyActionKind, PendingRecharge } from "../api/types";
+import type { CheckStatusResult, RechargeActionKind, PendingRecharge } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { MoneyActionDialog } from "../components/BackOfficeDialogs";
 import { ActionRow, Facts, touchLink } from "../components/Cards";
@@ -47,7 +47,7 @@ export function PendingRechargesPage() {
     queryFn: queuesApi.pendingRecharges,
     refetchInterval: 30_000,
   });
-  const [asking, setAsking] = useState<{ order: PendingRecharge; kind: MoneyActionKind } | null>(null);
+  const [asking, setAsking] = useState<{ order: PendingRecharge; kind: RechargeActionKind } | null>(null);
   const [notice, setNotice] = useState<{ severity: "success" | "info" | "warning" | "error"; text: string } | null>(
     null,
   );

@@ -44,7 +44,8 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 | Flagged top-ups | all; review: super admin, admin | Top-ups flagged by the webhook rules; mark reviewed with a note |
 | Plan price alerts | all; acting: super admin, admin | Recharges refused because the plan's price had changed: refresh the plans, stop or restart selling the plan, mark handled with a note |
 | Alerts | super admin | Owner alerts for manual money actions, account actions and reviews; menu badge and header button; mark seen |
-| Bank check | super admin, admin; correcting: super admin | A day's closing balance against what users were owed, with the gateway money not paid in yet; shortfalls need an explanation and alert the owner; 30-day history |
+| Rewards account | all; asking: super admin, admin; settings: super admin | The company money that pays for rewards: free, set aside, every movement; add or take out money, which a second admin approves; low balance warning and yearly limit per customer |
+| Bank check | super admin, admin; correcting: super admin | A day's closing balance against what users were owed plus the rewards account, with the gateway money not paid in yet; shortfalls need an explanation and alert the owner; 30-day history |
 | Customers | all; account actions: super admin, admin | Find by phone; wallet, ledger, transactions, devices, staff actions; suspend, unsuspend, sign out everywhere (with a reason) |
 | Transactions | all; CSV export: super admin, admin | Top-ups and recharges with filters (kept in the address bar) and a detail page per record |
 | Ledger | all; CSV export: super admin, admin | Every wallet balance change, with filters |
@@ -52,7 +53,8 @@ is listed in [../docs/phase-b-cms.md](../docs/phase-b-cms.md).
 | Banners | all roles; editing: super admin, admin, editor | Create, edit, switch on/off, delete home-screen banners; views, clicks, CTR |
 | App services | all; editing as above | The app's services: create, edit, switch on or off, import a JSON list. Icon, screen and companies are chosen from what the app has (`lib/services.ts`) |
 | Billers | all; switching: super admin, admin, editor | Companies bills can be paid to, from the bill provider; switch each one on or off |
-| Rewards | all; settings and prizes: super admin; coupon codes: also admin | Invite money and scratch cards: budget, amounts, limits, cash prizes, brand coupons and their codes, what was given and paid |
+| Rewards | all; settings and prizes: super admin; coupon codes: also admin | Invite money and scratch cards: budget, amounts, limits, the one prize per card type, brand coupons and their codes, what was given and paid |
+| Rewards report | all; CSV: super admin, admin | What was given between two days, cost per new customer, and who received most |
 | Search items | all; editing as above | What the app's search can find |
 | Payments & providers | all; editing: super admin, admin | Gateways: on/off, default, JSON settings editor checked by the server. Recharge providers: on/off, priority, success rates |
 | CMS users | super admin | Create admins, change role/status/password, reset 2FA |

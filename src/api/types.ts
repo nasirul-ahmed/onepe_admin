@@ -432,6 +432,8 @@ export interface Dashboard {
     topupsOverHour: number;
     flaggedWaiting: number;
   };
+  /** Reward money given to customers. */
+  rewards: { todayPaise: number; yesterdayPaise: number; sevenDaysPaise: number };
   /** BO4: no amounts here (every role sees the dashboard). */
   bankCheck: {
     daysNotChecked: number;
@@ -451,13 +453,17 @@ export interface DailyReport {
   owed: { balancePaise: number; heldPaise: number; capturedAt: string } | null;
   capturedAt: string | null;
   rebuiltAt: string | null;
+  /** Reward money given to customers that day. */
+  rewardsPaidPaise: number;
   /** BO4: a bank-checked day is locked: no rebuild. */
   bankChecked: boolean;
 }
 
 // ── Back office BO3: money actions with two-person approval, work queues, owner alerts ──
 
-export type MoneyActionKind = "recharge_force_success" | "recharge_force_failed";
+export type RechargeActionKind = "recharge_force_success" | "recharge_force_failed";
+export type RewardAccountActionKind = "reward_account_fund" | "reward_account_withdraw";
+export type MoneyActionKind = RechargeActionKind | RewardAccountActionKind;
 export type MoneyActionStatus = "pending_approval" | "executed" | "rejected" | "cancelled" | "expired" | "failed";
 
 export interface MoneyAction {
@@ -468,14 +474,14 @@ export interface MoneyAction {
   amountPaise: number;
   reason: string;
   ticketRef: string | null;
-  payload: { providerReferenceId?: string };
+  payload: { providerReferenceId?: string; bankReference?: string | null };
   makerId: string;
   makerEmail: string;
   checkerId: string | null;
   checkerEmail: string | null;
   status: MoneyActionStatus;
   decisionNote: string | null;
-  result: { orderStatusBefore?: string; holdApplied?: boolean; error?: string } | null;
+  result: { orderStatusBefore?: string; holdApplied?: boolean; freeAfterPaise?: number; error?: string } | null;
   createdAt: string;
   expiresAt: string;
   decidedAt: string | null;
@@ -565,8 +571,10 @@ export interface BankCheck {
   date: string;
   bankClosingPaise: number;
   owedToUsersPaise: number;
+  /** Company money kept for rewards; it must be in the bank too. */
+  rewardAccountPaise: number;
   unsettledEstimatePaise: number;
-  /** bank + unsettled − owed; negative means the account is short. */
+  /** bank + unsettled − owed − rewards account; negative means the bank is short. */
   gapPaise: number;
   tolerancePaise: number;
   status: BankCheckStatus;
@@ -586,6 +594,8 @@ export interface BankCheckDay {
   topupsByGateway: Split[];
   topupSuccessPaise: number | null;
   rechargeSuccessPaise: number | null;
+  /** Null on days from before the rewards account. */
+  rewardAccountPaise: number | null;
   rewardsPaidPaise: number;
   unsettled: { totalPaise: number; byGateway: { gateway: string; delayDays: number; paise: number; count: number }[] };
   tolerancePaise: number;

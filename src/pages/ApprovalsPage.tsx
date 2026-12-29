@@ -4,13 +4,14 @@ import { useState } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { moneyActionsApi } from "../api/cms";
-import type { MoneyAction, MoneyActionStatus } from "../api/types";
+import type { MoneyAction, MoneyActionKind, MoneyActionStatus } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { KIND_LABEL, NoteDialog } from "../components/BackOfficeDialogs";
 import { ActionRow, Facts } from "../components/Cards";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { LoadMore } from "../components/MoneyLists";
 import { PageHeader, QueryState } from "../components/PageState";
+import { refreshRewardAccount } from "../components/RewardAccountDialogs";
 import { formatDateTime, formatPaise } from "../lib/format";
 
 type View = "waiting" | "mine" | "all";
@@ -26,6 +27,14 @@ const STATUS_CHIP: Record<
   expired: { label: "Expired", color: "default" },
   failed: { label: "Approved, could not run", color: "error" },
 };
+
+const isRewardAccount = (kind: MoneyActionKind) => kind.startsWith("reward_account");
+
+/** What was done, for an approved request. */
+function resultText({ kind, result }: MoneyAction): string {
+  if (isRewardAccount(kind)) return `Done. ${formatPaise(result?.freeAfterPaise ?? 0)} was free for rewards after it.`;
+  return `Was ${result?.orderStatusBefore}; ${result?.holdApplied ? "the held money moved" : "the hold had already ended this way"}.`;
+}
 
 /**
  * Back office BO3.2: manual money actions wait here until a second admin decides (owner decision D1: every one needs a
@@ -65,7 +74,7 @@ export function ApprovalsPage() {
   const after = (result: MoneyAction) => {
     const text =
       result.status === "executed"
-        ? "Approved. The recharge is settled and the owner has been told."
+        ? `Approved. ${isRewardAccount(result.kind) ? "The rewards account is updated" : "The recharge is settled"} and the owner has been told.`
         : result.status === "failed"
           ? `Approved, but it could not run: ${result.result?.error ?? "unknown reason"} No money moved.`
           : result.status === "rejected"
@@ -74,6 +83,7 @@ export function ApprovalsPage() {
     setNotice({ severity: result.status === "failed" ? "error" : "success", text });
     void queryClient.invalidateQueries({ queryKey: ["cms", "money-actions"] });
     void queryClient.invalidateQueries({ queryKey: ["cms", "pending-recharges"] });
+    refreshRewardAccount(queryClient);
   };
 
   return (
@@ -122,14 +132,27 @@ export function ApprovalsPage() {
                 <Facts
                   columns={2}
                   items={[
-                    {
-                      label: "Recharge",
-                      value: (
-                        <Link component={RouterLink} to={`/transactions/recharge/${encodeURIComponent(a.targetId)}`}>
-                          {a.targetId}
-                        </Link>
-                      ),
-                    },
+                    isRewardAccount(a.kind)
+                      ? {
+                          label: "Account",
+                          value: (
+                            <Link component={RouterLink} to="/reward-account">
+                              Rewards account
+                            </Link>
+                          ),
+                        }
+                      : {
+                          label: "Recharge",
+                          value: (
+                            <Link
+                              component={RouterLink}
+                              to={`/transactions/recharge/${encodeURIComponent(a.targetId)}`}
+                            >
+                              {a.targetId}
+                            </Link>
+                          ),
+                        },
+                    ...(a.payload.bankReference ? [{ label: "Bank reference", value: a.payload.bankReference }] : []),
                     { label: "Reason", value: a.reason },
                     ...(a.ticketRef ? [{ label: "Ticket", value: a.ticketRef }] : []),
                     ...(a.payload.providerReferenceId
@@ -148,7 +171,7 @@ export function ApprovalsPage() {
                       ? [
                           {
                             label: "Result",
-                            value: `Was ${a.result.orderStatusBefore}; ${a.result.holdApplied ? "the held money moved" : "the hold had already ended this way"}.`,
+                            value: resultText(a),
                           },
                         ]
                       : []),
@@ -198,9 +221,15 @@ export function ApprovalsPage() {
         body={
           deciding && (
             <>
-              {KIND_LABEL[deciding.action.kind]}: {deciding.action.targetId}, {formatPaise(deciding.action.amountPaise)}
-              . Asked by {deciding.action.makerEmail}: “{deciding.action.reason}”. This settles the recharge and moves
-              the held money at once. The owner is told.
+              {KIND_LABEL[deciding.action.kind]}: {deciding.action.payload.bankReference ?? deciding.action.targetId},{" "}
+              {formatPaise(deciding.action.amountPaise)}. Asked by {deciding.action.makerEmail}: “
+              {deciding.action.reason}”.{" "}
+              {deciding.action.kind === "reward_account_fund"
+                ? "Approve only when you can see this transfer in the company bank account."
+                : deciding.action.kind === "reward_account_withdraw"
+                  ? "The money can't be used for rewards afterwards."
+                  : "This settles the recharge and moves the held money at once."}{" "}
+              The owner is told.
             </>
           )
         }

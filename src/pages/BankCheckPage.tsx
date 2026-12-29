@@ -43,19 +43,21 @@ const STATE_CHIP: Record<BankCheckDayState, { label: string; color: "success" | 
 };
 
 /** How the typed balance compares; the server recomputes and decides, this is only the live preview. */
-function preview(bankPaise: number | null, owedPaise: number, unsettledPaise: number, tolerancePaise: number) {
+function preview(bankPaise: number | null, mustHoldPaise: number, unsettledPaise: number, tolerancePaise: number) {
   if (bankPaise === null) return null;
-  const gap = bankPaise + unsettledPaise - owedPaise;
+  const gap = bankPaise + unsettledPaise - mustHoldPaise;
   return { gap, short: gap < -tolerancePaise };
 }
 
 function GapText({ gap, short }: { gap: number; short: boolean }) {
   return short ? (
-    <>Short by {formatPaise(-gap)} against what users are owed.</>
+    <>Short by {formatPaise(-gap)} against what users are owed and the rewards account.</>
   ) : gap === 0 ? (
-    <>Covers exactly what users are owed.</>
+    <>Covers exactly what users are owed and the rewards account.</>
   ) : (
-    <>Covers what users are owed, with {formatPaise(gap)} more (the company&apos;s own money).</>
+    <>
+      Covers what users are owed and the rewards account, with {formatPaise(gap)} more (the company&apos;s own money).
+    </>
   );
 }
 
@@ -84,7 +86,7 @@ export function BankCheckPage() {
     <>
       <PageHeader
         title="Bank check"
-        description="Each day, type the company account's closing balance. It is compared with what OnePe owed users at the end of that day."
+        description="Each day, type the company account's closing balance. It is compared with what OnePe owed users, plus the rewards account, at the end of that day."
         actions={
           <TextField
             label="Day (IST)"
@@ -172,6 +174,7 @@ export function BankCheckPage() {
 
 function Figures({ d }: { d: BankCheckDay }) {
   const owed = d.owed?.balancePaise;
+  const rewards = d.rewardAccountPaise ?? 0;
   return (
     <SectionCard title={`What OnePe owed on ${shortDay(d.date)}`}>
       <Facts
@@ -186,6 +189,9 @@ function Figures({ d }: { d: BankCheckDay }) {
                 { label: "of which held for recharges", value: formatPaise(d.owed.heldPaise) },
                 { label: "Counted at", value: formatDateTime(d.owed.capturedAt) },
               ]
+            : []),
+          ...(d.rewardAccountPaise !== null
+            ? [{ label: "Rewards account (company money)", value: formatPaise(rewards) }]
             : []),
           {
             label: "Gateway money not in the bank yet (estimate)",
@@ -202,7 +208,12 @@ function Figures({ d }: { d: BankCheckDay }) {
             ),
           },
           ...(owed !== undefined
-            ? [{ label: "So the account should hold at least", value: formatPaise(owed - d.unsettled.totalPaise) }]
+            ? [
+                {
+                  label: "So the bank should hold at least",
+                  value: formatPaise(owed + rewards - d.unsettled.totalPaise),
+                },
+              ]
             : []),
           {
             label: "Top-ups received that day",
@@ -221,7 +232,7 @@ function Figures({ d }: { d: BankCheckDay }) {
             label: "Recharges that day",
             value: d.rechargeSuccessPaise === null ? "—" : formatPaise(d.rechargeSuccessPaise),
           },
-          { label: "Rewards given that day (OnePe's own money)", value: formatPaise(d.rewardsPaidPaise) },
+          { label: "Rewards paid that day, from the rewards account", value: formatPaise(d.rewardsPaidPaise) },
         ]}
       />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
@@ -237,7 +248,8 @@ function Figures({ d }: { d: BankCheckDay }) {
 /** The balance and explanation fields, with the live comparison. Shared by the first entry and a correction. */
 function BalanceFields(props: {
   d: BankCheckDay;
-  owedPaise: number;
+  /** Owed to users plus the rewards account. */
+  mustHoldPaise: number;
   unsettledPaise: number;
   balance: string;
   setBalance: (v: string) => void;
@@ -245,7 +257,7 @@ function BalanceFields(props: {
   setExplanation: (v: string) => void;
 }) {
   const paise = parseRupeesToPaise(props.balance);
-  const result = preview(paise, props.owedPaise, props.unsettledPaise, props.d.tolerancePaise);
+  const result = preview(paise, props.mustHoldPaise, props.unsettledPaise, props.d.tolerancePaise);
   return (
     <>
       <TextField
@@ -289,9 +301,9 @@ function RecordForm({ d, onSaved }: { d: BankCheckDay; onSaved: (c: BankCheck) =
   const [balance, setBalance] = useState("");
   const [note, setNote] = useState("");
   const [explanation, setExplanation] = useState("");
-  const owedPaise = d.owed!.balancePaise;
+  const mustHoldPaise = d.owed!.balancePaise + (d.rewardAccountPaise ?? 0);
   const paise = parseRupeesToPaise(balance);
-  const result = preview(paise, owedPaise, d.unsettled.totalPaise, d.tolerancePaise);
+  const result = preview(paise, mustHoldPaise, d.unsettled.totalPaise, d.tolerancePaise);
   const ready = paise !== null && (!result?.short || explanation.trim().length >= MIN_EXPLANATION);
   const record = useMutation({
     mutationFn: () =>
@@ -314,7 +326,7 @@ function RecordForm({ d, onSaved }: { d: BankCheckDay; onSaved: (c: BankCheck) =
       <Stack component="form" spacing={2} onSubmit={submit} noValidate>
         <BalanceFields
           d={d}
-          owedPaise={owedPaise}
+          mustHoldPaise={mustHoldPaise}
           unsettledPaise={d.unsettled.totalPaise}
           balance={balance}
           setBalance={setBalance}
@@ -361,6 +373,7 @@ function RecordedCheck({ d, check, onSaved }: { d: BankCheckDay; check: BankChec
         items={[
           { label: "Bank closing balance", value: formatPaise(check.bankClosingPaise) },
           { label: "Owed to users", value: formatPaise(check.owedToUsersPaise) },
+          { label: "Rewards account", value: formatPaise(check.rewardAccountPaise) },
           { label: "Gateway money not in the bank yet", value: formatPaise(check.unsettledEstimatePaise) },
           { label: "Difference", value: formatPaise(check.gapPaise) },
           ...(check.explanation ? [{ label: "Explanation", value: check.explanation }] : []),
@@ -403,7 +416,8 @@ function CorrectDialog(props: { d: BankCheckDay; check: BankCheck; onClose: (upd
   const compactScreen = useCompactScreen();
   const paise = parseRupeesToPaise(balance);
   // A correction compares with the figures stored on the check, as the server does.
-  const result = preview(paise, check.owedToUsersPaise, check.unsettledEstimatePaise, check.tolerancePaise);
+  const mustHoldPaise = check.owedToUsersPaise + check.rewardAccountPaise;
+  const result = preview(paise, mustHoldPaise, check.unsettledEstimatePaise, check.tolerancePaise);
   const ready =
     paise !== null &&
     reason.trim().length >= MIN_EXPLANATION &&
@@ -437,7 +451,7 @@ function CorrectDialog(props: { d: BankCheckDay; check: BankCheck; onClose: (upd
             </Typography>
             <BalanceFields
               d={d}
-              owedPaise={check.owedToUsersPaise}
+              mustHoldPaise={mustHoldPaise}
               unsettledPaise={check.unsettledEstimatePaise}
               balance={balance}
               setBalance={setBalance}

@@ -113,8 +113,10 @@ export const paymentGatewaysApi = {
     input: Partial<{ isActive: boolean; displayName: string; sortOrder: number; newDefault: PaymentGatewayName }>,
   ) => data(api.patch<GatewayList>(`/cms/payment-gateways/${name}`, input)),
   makeDefault: (name: PaymentGatewayName) => data(api.post<GatewayList>(`/cms/payment-gateways/${name}/make-default`)),
-  validateConfig: (name: PaymentGatewayName, config: unknown) => data(api.post<ConfigValidation>(`/cms/payment-gateways/${name}/config/validate`, { config })),
-  saveConfig: (name: PaymentGatewayName, config: unknown) => data(api.put<GatewayList>(`/cms/payment-gateways/${name}/config`, { config })),
+  validateConfig: (name: PaymentGatewayName, config: unknown) =>
+    data(api.post<ConfigValidation>(`/cms/payment-gateways/${name}/config/validate`, { config })),
+  saveConfig: (name: PaymentGatewayName, config: unknown) =>
+    data(api.put<GatewayList>(`/cms/payment-gateways/${name}/config`, { config })),
 };
 
 export const rechargeProvidersApi = {
@@ -128,6 +130,20 @@ function clean<T extends object>(params: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== undefined && v !== "" && v !== false),
   ) as Partial<T>;
+}
+
+export interface CsvFile {
+  blob: Blob;
+  name: string;
+  /** The server's row limit was reached. */
+  truncated: boolean;
+}
+
+/** CSV through the authenticated client (a plain link would not carry the access token). */
+export async function downloadCsv(path: string, filters: object): Promise<CsvFile> {
+  const res = await api.get<Blob>(path, { params: clean(filters), responseType: "blob", timeout: 120_000 });
+  const name = /filename="([^"]+)"/.exec(String(res.headers["content-disposition"] ?? ""))?.[1] ?? "onepe-export.csv";
+  return { blob: res.data, name, truncated: res.headers["x-export-truncated"] === "true" };
 }
 
 export type CustomerAction = "suspend" | "unsuspend" | "revoke-sessions";
@@ -149,17 +165,8 @@ export const backOfficeApi = {
   recharge: (id: string) => data(api.get<RechargeDetail>(`/cms/transactions/recharge/${encodeURIComponent(id)}`)),
   ledger: (filters: LedgerFilters, page: PageRequest) =>
     data(api.get<NumberedPage<LedgerRow>>("/cms/ledger", { params: clean({ ...filters, ...page }) })),
-  /** CSV through the authenticated client (a plain link would not carry the access token). */
-  exportCsv: async (what: "transactions" | "ledger", filters: TransactionFilters | LedgerFilters) => {
-    const res = await api.get<Blob>(`/cms/${what}/export`, {
-      params: clean(filters),
-      responseType: "blob",
-      timeout: 120_000,
-    });
-    const name =
-      /filename="([^"]+)"/.exec(String(res.headers["content-disposition"] ?? ""))?.[1] ?? `onepe-${what}.csv`;
-    return { blob: res.data, name, truncated: res.headers["x-export-truncated"] === "true" };
-  },
+  exportCsv: (what: "transactions" | "ledger", filters: TransactionFilters | LedgerFilters) =>
+    downloadCsv(`/cms/${what}/export`, filters),
 };
 
 /** Back office BO2. */
@@ -183,7 +190,11 @@ export const bankChecksApi = {
 
 export interface MoneyActionInput {
   kind: MoneyActionKind;
-  targetId: string;
+  /** Recharges: the service order. */
+  targetId?: string;
+  /** Rewards account: how much, and the bank transfer. */
+  amountPaise?: number;
+  bankReference?: string;
   reason: string;
   ticketRef?: string;
   providerReferenceId?: string;

@@ -1,15 +1,12 @@
 import { Alert, Button, Checkbox, FormControlLabel, MenuItem, TextField } from "@mui/material";
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { errorMessage } from "../api/client";
 import { backOfficeApi } from "../api/cms";
 import type { LedgerEntryType, LedgerFilters, MoneyKind, MoneyOutcome, TransactionFilters } from "../api/types";
-import { useAuth } from "../auth/AuthProvider";
+import { ExportButton } from "../components/ExportButton";
 import { FilterPanel, filterSelect } from "../components/FilterPanel";
 import { LedgerList, ledgerLabel, TransactionList } from "../components/MoneyLists";
 import { PageHeader } from "../components/PageState";
 import { NumberedList } from "../components/Paging";
-import { saveBlob } from "../lib/format";
 import { resetPage, useNumberedList } from "../lib/useNumberedList";
 
 const KINDS: { value: "" | MoneyKind; label: string }[] = [
@@ -66,47 +63,6 @@ function DateFilters(props: { from: string; to: string; onChange: (key: "from" |
   );
 }
 
-function ExportButton(props: { what: "transactions" | "ledger"; filters: TransactionFilters | LedgerFilters }) {
-  const { hasRole } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ severity: "error" | "warning"; text: string } | null>(null);
-  if (!hasRole("super_admin", "admin")) return null;
-  return (
-    <>
-      <Button
-        variant="outlined"
-        disabled={busy}
-        aria-busy={busy}
-        onClick={async () => {
-          setBusy(true);
-          setMessage(null);
-          try {
-            const file = await backOfficeApi.exportCsv(props.what, props.filters);
-            saveBlob(file.blob, file.name);
-            if (file.truncated) {
-              setMessage({
-                severity: "warning",
-                text: "Only the newest 50,000 rows were exported. Narrow the dates for the rest.",
-              });
-            }
-          } catch (error) {
-            setMessage({ severity: "error", text: errorMessage(error, "The export failed.") });
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {busy ? "Exporting…" : "Export CSV"}
-      </Button>
-      {message && (
-        <Alert severity={message.severity} sx={{ flexBasis: "100%" }} onClose={() => setMessage(null)}>
-          {message.text}
-        </Alert>
-      )}
-    </>
-  );
-}
-
 /** Every top-up and recharge, newest first, with filters and CSV export (BO1). */
 export function TransactionsPage() {
   const f = useUrlFilters<Record<string, string>>([
@@ -139,7 +95,7 @@ export function TransactionsPage() {
       <PageHeader
         title="Transactions"
         description="Every wallet top-up and recharge, newest first. Times are India time; amounts in rupees."
-        actions={<ExportButton what="transactions" filters={filters} />}
+        actions={<ExportButton load={() => backOfficeApi.exportCsv("transactions", filters)} />}
       />
       <FilterPanel active={f.active} onClear={f.clear}>
         <TextField
@@ -236,7 +192,7 @@ export function LedgerPage() {
       <PageHeader
         title="Ledger"
         description="Every change to a wallet balance, newest first. This is the single-entry wallet ledger: one line per change, with the balance after it."
-        actions={<ExportButton what="ledger" filters={filters} />}
+        actions={<ExportButton load={() => backOfficeApi.exportCsv("ledger", filters)} />}
       />
       <FilterPanel active={f.active} onClear={f.clear}>
         <DateFilters from={f.values.from} to={f.values.to} onChange={f.set} />

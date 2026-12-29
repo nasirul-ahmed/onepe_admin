@@ -85,7 +85,7 @@ export function LoadMore(props: { hasMore: boolean; loading: boolean; onClick: (
 
 const mono = { fontFamily: "monospace", fontSize: 13, overflowWrap: "anywhere" } as const;
 
-function CustomerLink({ userId, phone }: { userId: string; phone: string | null }) {
+export function CustomerLink({ userId, phone }: { userId: string; phone: string | null }) {
   return (
     <Link component={RouterLink} to={`/customers/${userId}`} sx={{ whiteSpace: "nowrap", ...linkAboveCard }}>
       {phone ?? "Customer"}

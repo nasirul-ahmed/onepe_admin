@@ -184,6 +184,7 @@ function ReportBody({ report }: { report: DailyReport }) {
               { label: "New sign-ups", value: f.newUsers },
               { label: "Active (any wallet entry)", value: f.activeUsers },
               { label: "Flagged top-ups", value: f.flaggedTopups },
+              { label: "Rewards given", value: formatPaise(report.rewardsPaidPaise) },
             ]}
           />
         </SectionCard>
@@ -310,6 +311,7 @@ function downloadCsv(report: DailyReport) {
     ["customers", "new sign-ups", f.newUsers],
     ["customers", "active", f.activeUsers],
     ["customers", "flagged top-ups", f.flaggedTopups],
+    ["customers", "rewards given (INR)", rupeesText(report.rewardsPaidPaise)],
     ...report.gateways.map((s) => [`gateway ${s.key}`, "successful amount (INR)", rupeesText(s.successPaise)]),
     ...report.operators.map((s) => [`operator ${s.key}`, "successful amount (INR)", rupeesText(s.successPaise)]),
   ];

@@ -13,7 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { errorMessage } from "../api/client";
 import { moneyActionsApi } from "../api/cms";
-import type { MoneyAction, MoneyActionKind } from "../api/types";
+import type { MoneyAction, MoneyActionKind, RechargeActionKind } from "../api/types";
 import { formatPaise } from "../lib/format";
 
 /**
@@ -88,7 +88,7 @@ export function NoteDialog<T>(props: {
   );
 }
 
-const KIND_TEXT: Record<MoneyActionKind, { title: string; warning: string }> = {
+const KIND_TEXT: Record<RechargeActionKind, { title: string; warning: string }> = {
   recharge_force_success: {
     title: "Ask to mark this recharge successful",
     warning:
@@ -104,6 +104,8 @@ const KIND_TEXT: Record<MoneyActionKind, { title: string; warning: string }> = {
 export const KIND_LABEL: Record<MoneyActionKind, string> = {
   recharge_force_success: "Mark recharge successful",
   recharge_force_failed: "Mark recharge failed",
+  reward_account_fund: "Add to the rewards account",
+  reward_account_withdraw: "Take out of the rewards account",
 };
 
 /**
@@ -113,7 +115,7 @@ export const KIND_LABEL: Record<MoneyActionKind, string> = {
  */
 export function MoneyActionDialog(props: {
   target: { id: string; amountPaise: number; label: string } | null;
-  kind: MoneyActionKind | null;
+  kind: RechargeActionKind | null;
   onClose: (created?: MoneyAction) => void;
 }) {
   const open = !!props.target && !!props.kind;

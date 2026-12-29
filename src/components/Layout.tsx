@@ -26,6 +26,7 @@ import {
   ServicesIcon,
   TransactionsIcon,
   UsersIcon,
+  WalletIcon,
 } from "./icons";
 import { DockedSidebar, SlideInSidebar, type NavGroup } from "./Sidebar";
 
@@ -82,6 +83,7 @@ export function Layout() {
       items: [
         { to: "/dashboard", label: "Dashboard", icon: DashboardIcon },
         { to: "/reports/daily", label: "Daily report", icon: ReportIcon },
+        { to: "/reports/rewards", label: "Rewards report", icon: RewardsIcon },
       ],
     },
     {
@@ -100,6 +102,7 @@ export function Layout() {
         { to: "/customers", label: "Customers", icon: CustomersIcon },
         { to: "/transactions", label: "Transactions", icon: TransactionsIcon },
         { to: "/ledger", label: "Ledger", icon: LedgerIcon },
+        { to: "/reward-account", label: "Rewards account", icon: WalletIcon },
         // BO4: the company bank balance is for super admins and admins only.
         ...(isAdmin ? [{ to: "/bank-check", label: "Bank check", icon: BankIcon }] : []),
       ],

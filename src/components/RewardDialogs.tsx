@@ -32,7 +32,7 @@ const toRupees = (paise: number) => String(paise / 100);
 const isWholeFrom1 = (text: string) => /^[1-9]\d*$/.test(text.trim());
 
 /** A form in a dialog. `submit` returns what is wrong, or nothing once it has started saving. */
-function FormDialog(props: {
+export function FormDialog(props: {
   title: string;
   saveLabel?: string;
   isSaving: boolean;
@@ -92,19 +92,23 @@ export function CampaignDialog({ campaign, onClose }: { campaign: RewardCampaign
   const isInvite = campaign.trigger === "INVITE";
   const [isActive, setIsActive] = useState(campaign.isActive);
   const [budget, setBudget] = useState(toRupees(campaign.budgetPaise));
-  const [amount, setAmount] = useState(toRupees(isInvite ? campaign.amountPaise : campaign.minAmountPaise));
+  const [amount, setAmount] = useState(toRupees(campaign.amountPaise));
+  const [minAmount, setMinAmount] = useState(toRupees(campaign.minAmountPaise));
   const [limit, setLimit] = useState(String(campaign.monthlyLimitPerUser));
   const save = useSave((patch: CampaignPatch) => rewardsApi.updateCampaign(campaign.trigger, patch), onClose);
 
   const submit = () => {
     const budgetPaise = parseRupeesToPaise(budget);
     const amountPaise = parseRupeesToPaise(amount);
-    if (budgetPaise === null || amountPaise === null) return "Enter the amounts in rupees, for example 5 or 2.50.";
+    const minAmountPaise = parseRupeesToPaise(minAmount);
+    if (budgetPaise === null || amountPaise === null || minAmountPaise === null)
+      return "Enter the amounts in rupees, for example 5 or 2.50.";
     if (isInvite && !isWholeFrom1(limit)) return "The monthly limit must be a whole number, 1 or more.";
     save.mutate({
       isActive,
       budgetPaise,
-      ...(isInvite ? { amountPaise, monthlyLimitPerUser: Number(limit) } : { minAmountPaise: amountPaise }),
+      minAmountPaise,
+      ...(isInvite && { amountPaise, monthlyLimitPerUser: Number(limit) }),
     });
   };
 
@@ -115,11 +119,25 @@ export function CampaignDialog({ campaign, onClose }: { campaign: RewardCampaign
         label="Give this reward"
       />
       <TextField
-        label={isInvite ? "Inviter gets, per new user (₹)" : "Smallest payment that earns a card (₹)"}
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
+        label="Smallest payment that counts (₹)"
+        value={minAmount}
+        onChange={(e) => setMinAmount(e.target.value)}
+        helperText={
+          isInvite
+            ? "The friend's first recharge or bill of this amount pays the inviter. Credit card bills don't count."
+            : undefined
+        }
         slotProps={{ htmlInput: { inputMode: "decimal" } }}
       />
+      {isInvite && (
+        <TextField
+          label="Inviter gets, per friend (₹)"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          helperText="Friends who already joined keep the amount from that day."
+          slotProps={{ htmlInput: { inputMode: "decimal" } }}
+        />
+      )}
       {isInvite && (
         <TextField
           label="Paid friends per inviter a month"
@@ -159,7 +177,6 @@ export function PrizeDialog(props: { trigger: RewardTrigger; prize: RewardPrize 
     redeemUrl: prize?.redeemUrl ?? "",
     sharedCode: prize?.sharedCode ?? "",
     terms: prize?.terms ?? "",
-    weight: String(prize?.weight ?? 1),
     maxCards: prize?.maxCards ? String(prize.maxCards) : "",
     // The India-time day of the last valid moment.
     validUntil: prize?.validUntil
@@ -182,7 +199,6 @@ export function PrizeDialog(props: { trigger: RewardTrigger; prize: RewardPrize 
     if (amountPaise === null || (isCash && amountPaise === 0)) return "Enter the prize money in rupees.";
     if (!isCash && !form.brandName.trim()) return "Enter the brand's name.";
     if (!isCash && codeMode === "shared" && !form.sharedCode.trim()) return "Enter the coupon code.";
-    if (!isWholeFrom1(form.weight)) return "The chance must be a whole number, 1 or more.";
     if (form.maxCards.trim() && !isWholeFrom1(form.maxCards)) return "The limit must be a whole number, or empty.";
     save.mutate({
       kind,
@@ -194,7 +210,6 @@ export function PrizeDialog(props: { trigger: RewardTrigger; prize: RewardPrize 
       sharedCode: !isCash && codeMode === "shared" ? form.sharedCode.trim() : null,
       usesUniqueCodes: !isCash && codeMode === "unique",
       terms: emptyToNull(form.terms),
-      weight: Number(form.weight),
       maxCards: form.maxCards.trim() ? Number(form.maxCards) : null,
       validUntil: form.validUntil ? `${form.validUntil}T23:59:59+05:30` : null,
       isActive,
@@ -254,12 +269,6 @@ export function PrizeDialog(props: { trigger: RewardTrigger; prize: RewardPrize 
       <TextField label="Terms" multiline minRows={2} {...field("terms")} />
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
         <TextField
-          label="Chance"
-          {...field("weight")}
-          helperText="2 is given twice as often as 1"
-          slotProps={{ htmlInput: { inputMode: "numeric" } }}
-        />
-        <TextField
           label="Most cards to give"
           {...field("maxCards")}
           helperText="Empty: no limit"
@@ -277,6 +286,11 @@ export function PrizeDialog(props: { trigger: RewardTrigger; prize: RewardPrize 
         control={<Switch checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />}
         label="Give this prize"
       />
+      {isActive && (
+        <Typography variant="body2" color="text.secondary">
+          Everyone gets the same prize, so switching this one on switches the others off.
+        </Typography>
+      )}
     </FormDialog>
   );
 }

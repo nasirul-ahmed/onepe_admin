@@ -1,10 +1,12 @@
-import { Alert, Box, Button, Chip, LinearProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, LinearProgress, Link, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { type RewardCampaign, type RewardPrize, rewardsApi } from "../api/rewards";
+import { Link as RouterLink } from "react-router-dom";
+import { type RewardCampaign, type RewardPrize, rewardAccountApi, rewardsApi } from "../api/rewards";
 import { useAuth } from "../auth/AuthProvider";
 import { ActionRow, Facts, RowCard, SectionCard } from "../components/Cards";
 import { PageHeader, QueryState } from "../components/PageState";
+import { REWARD_ACCOUNT_KEY } from "../components/RewardAccountDialogs";
 import { CampaignDialog, CodesDialog, PrizeDialog, REWARDS_KEY } from "../components/RewardDialogs";
 import { formatDateTime, formatPaise } from "../lib/format";
 
@@ -14,21 +16,15 @@ type OpenDialog =
   | { kind: "codes"; prize: RewardPrize }
   | null;
 
-/** Chance of a prize among those switched on, for example "60%". */
-function chanceOf(prize: RewardPrize, prizes: RewardPrize[]): string {
-  const total = prizes.reduce((sum, p) => sum + (p.isActive ? p.weight : 0), 0);
-  if (!prize.isActive || !total) return "Not given out";
-  const percent = (prize.weight / total) * 100;
-  return percent < 1 ? "Under 1% chance" : `${Math.round(percent)}% chance`;
-}
-
 function facts(c: RewardCampaign) {
   if (c.trigger === "INVITE") {
     return [
-      { label: "Inviter gets, per new user", value: formatPaise(c.amountPaise) },
+      { label: "Inviter gets, per friend", value: formatPaise(c.amountPaise) },
+      { label: "Friend's first payment, at least", value: formatPaise(c.minAmountPaise) },
       { label: "Paid friends per inviter a month", value: c.monthlyLimitPerUser },
       { label: "Friends who joined", value: c.given },
       { label: "Invites paid", value: c.opened },
+      { label: "Invites not paid yet", value: c.waiting },
       { label: "Paid so far", value: formatPaise(c.paidPaise) },
     ];
   }
@@ -36,6 +32,7 @@ function facts(c: RewardCampaign) {
     { label: "Smallest payment that earns a card", value: formatPaise(c.minAmountPaise) },
     { label: "Cards given", value: c.given },
     { label: "Cards scratched", value: c.opened },
+    { label: "Cards not opened yet", value: c.waiting },
     { label: "Paid so far", value: formatPaise(c.paidPaise) },
     { label: "Promised in cards not scratched yet", value: formatPaise(c.spentPaise - c.paidPaise) },
   ];
@@ -67,7 +64,6 @@ function PrizeRow(props: {
       tags={
         <>
           <Chip size="small" color={prize.isActive ? "success" : "default"} label={prize.isActive ? "On" : "Off"} />
-          <Chip size="small" variant="outlined" label={chanceOf(prize, campaign.prizes)} />
           <Chip
             size="small"
             variant="outlined"
@@ -105,13 +101,19 @@ export function RewardsPage() {
   const canAddCodes = hasRole("super_admin", "admin");
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const overview = useQuery({ queryKey: REWARDS_KEY, queryFn: rewardsApi.overview });
+  const account = useQuery({ queryKey: REWARD_ACCOUNT_KEY, queryFn: rewardAccountApi.overview });
   const close = () => setDialog(null);
 
   return (
     <>
       <PageHeader
         title="Rewards"
-        description="Money and coupons OnePe gives to customers. Nothing is given beyond a budget. Only super admins change these settings, and every change is logged and reported to the owner."
+        description="Money and coupons OnePe gives to customers. Nothing is given beyond a budget or the rewards account. Only super admins change these settings, and every change is logged and reported to the owner."
+        actions={
+          <Button component={RouterLink} to="/reports/rewards" variant="outlined">
+            Report
+          </Button>
+        }
       />
       <QueryState
         isLoading={overview.isLoading}
@@ -121,6 +123,15 @@ export function RewardsPage() {
         onRetry={() => void overview.refetch()}
       >
         <Stack spacing={2}>
+          {account.data && (
+            <Alert severity={account.data.isLow ? "warning" : "info"}>
+              {formatPaise(account.data.freePaise)} is free in the{" "}
+              <Link component={RouterLink} to="/reward-account">
+                rewards account
+              </Link>
+              , which pays for all rewards. {account.data.isLow && "When it is empty, customers get no new rewards."}
+            </Alert>
+          )}
           {overview.data?.map((campaign) => {
             const left = campaign.budgetPaise - campaign.spentPaise;
             const isCards = campaign.trigger !== "INVITE";

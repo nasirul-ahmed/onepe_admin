@@ -25,6 +25,7 @@ import { backOfficeApi, type CustomerAction } from "../api/cms";
 import type { CustomerDetail, CustomerStatus } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { cardLink, Facts, Mono, SectionCard } from "../components/Cards";
+import { CustomerRewards } from "../components/CustomerRewards";
 import { filterSelect } from "../components/FilterPanel";
 import { LedgerList, TransactionList } from "../components/MoneyLists";
 import { NumberedList } from "../components/Paging";
@@ -373,6 +374,7 @@ export function CustomerDetailPage() {
               <Tab label="Overview" />
               <Tab label="Transactions" />
               <Tab label="Ledger" />
+              <Tab label="Rewards" />
               <Tab label={`Devices (${c.sessions.length})`} />
               <Tab label="Staff actions" />
             </Tabs>
@@ -402,7 +404,8 @@ export function CustomerDetailPage() {
                 </Link>
               </Stack>
             )}
-            {tab === 3 && (
+            {tab === 3 && <CustomerRewards customerId={c.id} />}
+            {tab === 4 && (
               <Stack spacing={1}>
                 {c.sessions.length === 0 && <Empty text="Not signed in on any device." />}
                 {c.sessions.map((s) => (
@@ -418,7 +421,7 @@ export function CustomerDetailPage() {
                 ))}
               </Stack>
             )}
-            {tab === 4 && (
+            {tab === 5 && (
               <Stack spacing={1}>
                 {c.cmsActions.length === 0 && <Empty text="No staff actions on this account." />}
                 {c.cmsActions.map((a) => (

@@ -35,7 +35,6 @@ interface PromoProps {
   title: string;
   subtitle: string;
   imageUrl: string;
-  ctaText: string;
   action: string;
 }
 
@@ -53,7 +52,7 @@ const emptyForm: FormState = {
   position: "top",
   priority: "0",
   isActive: true,
-  promo: { title: "", subtitle: "", imageUrl: "", ctaText: "", action: "" },
+  promo: { title: "", subtitle: "", imageUrl: "", action: "" },
   rawProps: "{}",
 };
 
@@ -69,7 +68,6 @@ function toForm(b: Banner): FormState {
       title: str("title"),
       subtitle: str("subtitle"),
       imageUrl: str("imageUrl"),
-      ctaText: str("ctaText"),
       action: str("action"),
     },
     rawProps: JSON.stringify(p, null, 2),
@@ -80,10 +78,10 @@ function toForm(b: Banner): FormState {
 function toInput(f: FormState): BannerInput | string {
   let props: Record<string, unknown>;
   if (f.component === "promo_banner") {
-    if (!f.promo.title.trim() || !f.promo.ctaText.trim()) return "Title and button text are required.";
+    if (!f.promo.title.trim()) return "Enter a title.";
     if (f.promo.imageUrl && !/^https?:\/\//.test(f.promo.imageUrl))
       return "Image URL must start with http:// or https://";
-    props = { title: f.promo.title.trim(), ctaText: f.promo.ctaText.trim() };
+    props = { title: f.promo.title.trim() };
     if (f.promo.subtitle.trim()) props.subtitle = f.promo.subtitle.trim();
     if (f.promo.imageUrl.trim()) props.imageUrl = f.promo.imageUrl.trim();
     if (f.promo.action.trim()) props.action = f.promo.action.trim();
@@ -319,6 +317,7 @@ export function BannersPage() {
                     required
                     value={editing.form.promo.title}
                     onChange={(e) => setPromo({ title: e.target.value })}
+                    helperText="Shown on the picture. Keep it short: the app shows two lines at most."
                   />
                   <TextField
                     label="Subtitle"
@@ -330,21 +329,15 @@ export function BannersPage() {
                     value={editing.form.promo.imageUrl}
                     onChange={(e) => setPromo({ imageUrl: e.target.value })}
                     placeholder="https://…"
+                    helperText="Wide picture, about 1200 × 600, with the main subject on the right: the text covers the left. Without one, the banner has a plain colour."
                   />
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                    <TextField
-                      label="Button text"
-                      required
-                      value={editing.form.promo.ctaText}
-                      onChange={(e) => setPromo({ ctaText: e.target.value })}
-                    />
-                    <TextField
-                      label="Button opens"
-                      value={editing.form.promo.action}
-                      onChange={(e) => setPromo({ action: e.target.value })}
-                      placeholder="/services/recharge"
-                    />
-                  </Stack>
+                  <TextField
+                    label="Opens when tapped"
+                    value={editing.form.promo.action}
+                    onChange={(e) => setPromo({ action: e.target.value })}
+                    placeholder="/services/recharge"
+                    helperText="A page of the app, or a full web address. Leave empty if the banner only informs."
+                  />
                 </>
               ) : (
                 <TextField

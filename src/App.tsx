@@ -31,7 +31,9 @@ const FlaggedTopupsPage = page(() => import("./pages/FlaggedTopupsPage"), "Flagg
 const PaymentsPage = page(() => import("./pages/PaymentsPage"), "PaymentsPage");
 const PendingRechargesPage = page(() => import("./pages/PendingRechargesPage"), "PendingRechargesPage");
 const PlanPriceAlertsPage = page(() => import("./pages/PlanPriceAlertsPage"), "PlanPriceAlertsPage");
+const RewardAccountPage = page(() => import("./pages/RewardAccountPage"), "RewardAccountPage");
 const RewardsPage = page(() => import("./pages/RewardsPage"), "RewardsPage");
+const RewardsReportPage = page(() => import("./pages/RewardsReportPage"), "RewardsReportPage");
 const SearchItemsPage = page(() => import("./pages/SearchItemsPage"), "SearchItemsPage");
 const FindPage = page(() => import("./pages/TransactionDetailPage"), "FindPage");
 const TransactionDetailPage = page(() => import("./pages/TransactionDetailPage"), "TransactionDetailPage");
@@ -99,6 +101,7 @@ export function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={loaded(<DashboardPage />)} />
         <Route path="reports/daily" element={loaded(<DailyReportPage />)} />
+        <Route path="reports/rewards" element={loaded(<RewardsReportPage />)} />
         <Route path="approvals" element={loaded(<ApprovalsPage />)} />
         <Route path="recharges/pending" element={loaded(<PendingRechargesPage />)} />
         <Route path="topups/flagged" element={loaded(<FlaggedTopupsPage />)} />
@@ -114,6 +117,7 @@ export function App() {
         <Route path="banners" element={loaded(<BannersPage />)} />
         <Route path="services" element={loaded(<AppServicesPage />)} />
         <Route path="billers" element={loaded(<BillersPage />)} />
+        <Route path="reward-account" element={loaded(<RewardAccountPage />)} />
         <Route path="rewards" element={loaded(<RewardsPage />)} />
         <Route path="search" element={loaded(<SearchItemsPage />)} />
         <Route path="payments" element={loaded(<PaymentsPage />)} />

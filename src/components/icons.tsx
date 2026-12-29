@@ -21,6 +21,7 @@ function outline(path: string) {
   };
 }
 
+export const WalletIcon = outline("M4 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8ZM4 8l12-4v4M16 14h.01");
 export const MenuIcon = outline("M4 6h16M4 12h16M4 18h16");
 export const CollapseIcon = outline("M4 5h16v14H4zM9.5 5v14M16.5 9.5 14 12l2.5 2.5");
 export const ExpandIcon = outline("M4 5h16v14H4zM9.5 5v14M14 9.5l2.5 2.5-2.5 2.5");

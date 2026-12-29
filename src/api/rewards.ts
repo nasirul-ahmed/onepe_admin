@@ -1,4 +1,6 @@
 import { api } from "./client";
+import { downloadCsv } from "./cms";
+import type { NumberedPage, PageRequest } from "./types";
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data);
 
@@ -40,8 +42,6 @@ export interface RewardPrize {
   usesUniqueCodes: boolean;
   /** Codes left, when every winner gets their own. */
   freeCodes: number | null;
-  /** Chance compared with the other prizes. */
-  weight: number;
   maxCards: number | null;
   issuedCount: number;
   validUntil: string | null;
@@ -52,9 +52,9 @@ export interface RewardCampaign {
   trigger: RewardTrigger;
   name: string;
   isActive: boolean;
-  /** Invites: what the inviter gets for each new user. */
+  /** Invites: what the inviter gets for each friend. */
   amountPaise: number;
-  /** Scratch cards: the smallest payment that earns one. */
+  /** The smallest payment that counts. */
   minAmountPaise: number;
   /** Invites: paid friends per inviter and month. */
   monthlyLimitPerUser: number;
@@ -63,6 +63,8 @@ export interface RewardCampaign {
   spentPaise: number;
   given: number;
   opened: number;
+  /** Cards still to scratch, or invites not paid yet. */
+  waiting: number;
   paidPaise: number;
   prizes: RewardPrize[];
 }
@@ -72,7 +74,102 @@ export type CampaignPatch = Partial<
 >;
 export type PrizeInput = Partial<Omit<RewardPrize, "id" | "freeCodes" | "issuedCount">>;
 
+/** The company money that pays for rewards. */
+export interface RewardAccount {
+  balancePaise: number;
+  /** Cash on scratch cards that aren't opened yet. */
+  reservedPaise: number;
+  freePaise: number;
+  lowBalancePaise: number;
+  /** The most one customer can get per financial year. */
+  yearlyLimitPaise: number;
+  isLow: boolean;
+  addedPaise: number;
+  paidPaise: number;
+  takenOutPaise: number;
+}
+
+export interface RewardAccountEntry {
+  id: string;
+  kind: "opening" | "funding" | "withdrawal" | "scratch_card" | "invite";
+  /** Positive into the account, negative out of it. */
+  amountPaise: number;
+  balanceAfterPaise: number;
+  sourceId: string;
+  userId: string | null;
+  phone: string | null;
+  bankReference: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+/** One scratch card or invite of a customer. */
+export interface CustomerReward {
+  id: string;
+  type: "card" | "invite";
+  trigger: RewardTrigger;
+  title: string;
+  amountPaise: number;
+  status: "ready" | "opened" | "waiting" | "earned" | "paid" | "not_paid" | "expired" | "refused";
+  /** Why an invite wasn't paid. */
+  reason: "monthly_limit" | "yearly_limit" | "phone_used" | "account_blocked" | "rewards_off" | "earlier_rules" | null;
+  /** Why staff refused it. */
+  note: string | null;
+  createdAt: string;
+  /** The last moment to scratch the card, or for the friend to pay. */
+  expiresAt: string;
+  settledAt: string | null;
+}
+
+export interface CustomerRewards {
+  everPaise: number;
+  thisYearPaise: number;
+  unopenedPaise: number;
+  yearlyLimitPaise: number;
+  items: CustomerReward[];
+}
+
+export interface RewardReportFilters {
+  /** India days, both included. */
+  from: string;
+  to: string;
+  trigger?: RewardTrigger;
+}
+
+interface Amount {
+  count: number;
+  paise: number;
+}
+
+export interface RewardReport {
+  paid: Amount & { users: number };
+  byTrigger: (Amount & { trigger: RewardTrigger; users: number })[];
+  waitingNow: { cards: Amount; invites: Amount };
+  expired: Amount;
+  refused: Amount;
+  newCustomers: number;
+  costPerNewCustomerPaise: number | null;
+  paymentsPaise: number;
+  /** Percent, two decimals. */
+  shareOfPayments: number | null;
+  topUsers: (Amount & { userId: string; phone: string | null })[];
+}
+
+export const rewardAccountApi = {
+  overview: () => data(api.get<RewardAccount>("/cms/reward-account")),
+  entries: (page: PageRequest) =>
+    data(api.get<NumberedPage<RewardAccountEntry>>("/cms/reward-account/entries", { params: page })),
+  update: (settings: Pick<RewardAccount, "lowBalancePaise" | "yearlyLimitPaise">) =>
+    data(api.patch<RewardAccount>("/cms/reward-account", settings)),
+};
+
 export const rewardsApi = {
+  report: (filters: RewardReportFilters) => data(api.get<RewardReport>("/cms/reports/rewards", { params: filters })),
+  exportPaid: (filters: RewardReportFilters) => downloadCsv("/cms/reports/rewards/export", filters),
+  ofCustomer: (customerId: string) => data(api.get<CustomerRewards>(`/cms/customers/${customerId}/rewards`)),
+  /** Stops a reward that isn't paid yet. */
+  refuse: (type: CustomerReward["type"], id: string, reason: string) =>
+    data(api.post(`/cms/rewards/${type}s/${id}/refuse`, { reason })),
   overview: () => data(api.get<RewardCampaign[]>("/cms/rewards")),
   updateCampaign: (trigger: RewardTrigger, patch: CampaignPatch) =>
     data(api.patch<RewardCampaign>(`/cms/rewards/campaigns/${trigger}`, patch)),

@@ -94,7 +94,7 @@ function DashboardBody({ d }: { d: Dashboard }) {
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
             sm: "repeat(2, minmax(0, 1fr))",
-            lg: "repeat(4, minmax(0, 1fr))",
+            lg: "repeat(5, minmax(0, 1fr))",
           },
         }}
       >
@@ -132,6 +132,15 @@ function DashboardBody({ d }: { d: Dashboard }) {
             `Yesterday ${yesterday.activeUsers} active · 7-day average ${avg.activeUsers}`,
           ]}
           href="/customers"
+        />
+        <Tile
+          label="Rewards given today"
+          value={formatPaise(d.rewards.todayPaise)}
+          lines={[
+            `Yesterday ${formatPaise(d.rewards.yesterdayPaise)}`,
+            `Last 7 days ${formatPaise(d.rewards.sevenDaysPaise)}`,
+          ]}
+          href="/reports/rewards"
         />
       </Box>
 
